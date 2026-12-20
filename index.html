@@ -1,0 +1,2574 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LexiBloom — Adaptive Vocabulary Studio</title>
+  <!-- Google Fonts: Plus Jakarta Sans & Newsreader -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+            serif: ['"Newsreader"', 'Georgia', 'serif'],
+          },
+          colors: {
+            parchment: '#F8F9F6',
+            tealbrand: {
+              DEFAULT: '#0F766E',
+              light: '#14B8A6',
+              dark: '#115E59',
+            },
+            slatecard: '#161E26',
+            slatedeep: '#0F1419',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    :root {
+      --bg-app: #F8F9F6;
+      --bg-card: #FFFFFF;
+      --bg-subtle: #F1F5F2;
+      --border-color: #E2E8E2;
+      --text-main: #18222B;
+      --text-muted: #5F6D78;
+    }
+    html.dark {
+      --bg-app: #0F1419;
+      --bg-card: #161E26;
+      --bg-subtle: #1D2731;
+      --border-color: #273440;
+      --text-main: #F1F5F9;
+      --text-muted: #94A3B8;
+    }
+    body {
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+    .surface-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+    }
+    .surface-subtle {
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+    }
+    .border-themed {
+      border-color: var(--border-color);
+    }
+    .text-muted {
+      color: var(--text-muted);
+    }
+    .fade-in {
+      animation: fadeIn 0.22s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(100,116,139,0.3); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(100,116,139,0.5); }
+    .ring-transition { transition: stroke-dashoffset 0.7s ease-out; }
+    .kbd {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.1rem 0.4rem;
+      font-size: 0.7rem;
+      font-weight: 700;
+      border-radius: 0.375rem;
+      border: 1px solid var(--border-color);
+      background-color: var(--bg-subtle);
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-teal-600/20 selection:text-teal-800 dark:selection:text-teal-200">
+
+  <!-- App Container -->
+  <div id="app" class="flex min-h-screen flex-col md:flex-row">
+
+    <!-- Desktop Sidebar -->
+    <aside class="hidden md:flex md:w-64 lg:w-72 md:flex-col md:fixed md:inset-y-0 surface-card border-r border-themed z-30">
+      <!-- Brand -->
+      <div class="flex items-center gap-3 px-6 py-5 border-b border-themed">
+        <div class="w-10 h-10 rounded-xl bg-teal-700 text-white flex items-center justify-center shadow-sm shrink-0">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="font-serif font-bold text-xl leading-tight tracking-tight">LexiBloom</h1>
+          <p class="text-[11px] font-medium text-muted">Adaptive Vocabulary</p>
+        </div>
+      </div>
+
+      <!-- Nav Links -->
+      <nav class="flex-1 px-3 py-4 space-y-1 overflow-y-auto" id="desktop-nav"></nav>
+
+      <!-- Live API Status Pill + Theme Toggle -->
+      <div class="p-4 border-t border-themed space-y-3">
+        <div id="api-status-pill" class="flex items-center gap-2 px-3 py-2 rounded-xl surface-subtle text-xs font-medium cursor-pointer" title="Click to re-check live API connection">
+          <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse" id="api-status-dot"></span>
+          <span id="api-status-text" class="truncate">Checking 550K+ API…</span>
+        </div>
+        <div class="flex items-center justify-between gap-2">
+          <button id="sidebar-theme-btn" class="flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-xl surface-subtle text-xs font-semibold hover:opacity-90 transition">
+            <span id="theme-icon">🌙</span>
+            <span id="theme-label">Dark Mode</span>
+          </button>
+          <button id="sidebar-calibrate-btn" class="px-3 py-2 rounded-xl bg-teal-700/10 text-teal-700 dark:text-teal-300 text-xs font-semibold hover:bg-teal-700/20 transition" title="Adaptive Placement Calibration">
+            Tier <span id="sidebar-tier-num">2</span>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Mobile Top Header -->
+    <header class="md:hidden sticky top-0 z-30 surface-card border-b border-themed px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-teal-700 text-white flex items-center justify-center">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+          </svg>
+        </div>
+        <span class="font-serif font-bold text-lg">LexiBloom</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <span id="mobile-streak-pill" class="px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 text-xs font-bold">🔥 0</span>
+        <button id="mobile-theme-btn" class="p-2 rounded-lg surface-subtle text-sm" aria-label="Toggle theme">🌙</button>
+      </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 md:ml-64 lg:ml-72 pb-24 md:pb-10">
+      <div id="main-content" class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8"></div>
+    </main>
+
+    <!-- Mobile Bottom Tab Bar -->
+    <nav id="mobile-nav" class="md:hidden fixed bottom-0 inset-x-0 z-30 surface-card border-t border-themed grid grid-cols-6 px-1 py-1.5"></nav>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+
+  <!-- Generic Modal Container -->
+  <div id="modal-root" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/50 backdrop-blur-sm"></div>
+
+  <!-- Hidden File Input for JSON Import -->
+  <input type="file" id="json-import-input" accept=".json" class="hidden" />
+
+  <script>
+    /*************************************************************************
+     * LEXIBLOOM — COMPLETE SINGLE-FILE ADAPTIVE VOCABULARY APP
+     * Offline-first 120-word curated database + Live Datamuse & Free Dictionary API
+     * SM-2 Spaced Repetition Engine + 8 Multimodal Question Modes
+     *************************************************************************/
+
+    // ==========================================
+    // 1. UTILITIES & SECURITY HELPERS
+    // ==========================================
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function todayKey() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function shuffle(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function uid(prefix = 'id') {
+      return `${prefix}_${Math.random().toString(36).slice(2, 9)}_${Date.now().toString(36)}`;
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        info: 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900',
+        success: 'bg-emerald-700 text-white',
+        warning: 'bg-amber-600 text-white',
+        error: 'bg-rose-700 text-white'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-4 py-2.5 rounded-xl shadow-lg text-xs font-semibold flex items-center gap-2 fade-in ${colors[type] || colors.info}`;
+      el.innerHTML = `<span>${escapeHtml(message)}</span>`;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => el.remove(), 260);
+      }, 3000);
+    }
+
+    function openModal(html, maxWidthClass = 'max-w-lg') {
+      const root = document.getElementById('modal-root');
+      root.innerHTML = `
+        <div class="surface-card w-full ${maxWidthClass} rounded-2xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col fade-in">
+          ${html}
+        </div>
+      `;
+      root.classList.remove('hidden');
+      root.classList.add('flex');
+      root.onclick = (e) => {
+        if (e.target === root) closeModal();
+      };
+    }
+
+    function closeModal() {
+      const root = document.getElementById('modal-root');
+      root.classList.add('hidden');
+      root.classList.remove('flex');
+      root.innerHTML = '';
+    }
+
+    function confirmModal({ title, body, confirmText = 'Confirm', danger = false, onConfirm }) {
+      openModal(`
+        <div class="p-6 space-y-4">
+          <h3 class="font-serif text-xl font-bold">${escapeHtml(title)}</h3>
+          <p class="text-sm text-muted leading-relaxed">${escapeHtml(body)}</p>
+          <div class="flex items-center justify-end gap-2 pt-2">
+            <button onclick="closeModal()" class="px-4 py-2 rounded-xl surface-subtle text-sm font-semibold hover:opacity-80 transition">Cancel</button>
+            <button id="modal-confirm-btn" class="px-4 py-2 rounded-xl text-sm font-semibold text-white ${danger ? 'bg-rose-600 hover:bg-rose-700' : 'bg-teal-700 hover:bg-teal-800'} transition">${escapeHtml(confirmText)}</button>
+          </div>
+        </div>
+      `, 'max-w-md');
+      document.getElementById('modal-confirm-btn').onclick = () => {
+        closeModal();
+        if (typeof onConfirm === 'function') onConfirm();
+      };
+    }
+
+    // Audio Pronunciation Helper (API MP3 -> Web Speech API fallback)
+    let activeAudio = null;
+    function speakWord(word, audioUrl = null, slow = false) {
+      try {
+        if (activeAudio) {
+          activeAudio.pause();
+          activeAudio = null;
+        }
+        if (audioUrl && !slow) {
+          const audio = new Audio(audioUrl);
+          activeAudio = audio;
+          audio.play().catch(() => fallbackTTS(word, slow));
+          return;
+        }
+        fallbackTTS(word, slow);
+      } catch (e) {
+        fallbackTTS(word, slow);
+      }
+    }
+
+    function fallbackTTS(word, slow = false) {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const utt = new SpeechSynthesisUtterance(word);
+        utt.lang = 'en-US';
+        utt.rate = slow ? 0.65 : 0.92;
+        window.speechSynthesis.speak(utt);
+      } else {
+        showToast('Audio speech is not supported in this browser.', 'warning');
+      }
+    }
+
+    // ==========================================
+    // 2. CURATED 120-WORD VOCABULARY DATABASE (5 Tiers x 24 Words)
+    // ==========================================
+    const BUILTIN_WORDS = [
+      // TIER 1: Foundations / Everyday Academic (24 words)
+      { word: "abundant", phonetic: "uh-BUN-dunt", pos: "adjective", tier: 1, definition: "Existing or available in large quantities; more than enough.", nuance: "Often describes natural resources, opportunities, or positive energy.", example: "After weeks of steady spring rain, the valley produced an abundant harvest of peaches.", root: "ab- (away/from) + unda (wave)", rootKey: "und", siblings: ["inundate", "redound", "undulate"], synonyms: ["plentiful", "ample", "copious", "profuse"], antonyms: ["scarce", "meager", "sparse"], mnemonic: "A bun dance? You have SO many buns they're overflowing like waves!", category: "Nature" },
+      { word: "adapt", phonetic: "uh-DAPT", pos: "verb", tier: 1, definition: "To adjust or modify oneself to fit new conditions or environments.", nuance: "Implies purposeful change for survival or effectiveness.", example: "The hikers had to adapt their route quickly when a dense fog blanketed the ridge.", root: "ad- (to) + aptare (fit)", rootKey: "apt", siblings: ["aptitude", "inept", "adept"], synonyms: ["adjust", "acclimate", "modify", "conform"], antonyms: ["resist", "stagnate", "preserve"], mnemonic: "A-D-A-P-T: Adjust Directly And Perform Today.", category: "Science" },
+      { word: "beneficial", phonetic: "ben-uh-FISH-ul", pos: "adjective", tier: 1, definition: "Resulting in good; producing helpful or favorable effects.", nuance: "Slightly more formal than 'helpful'; common in essays and science.", example: "Short daily review sessions are remarkably beneficial for long-term memory.", root: "bene (good) + fac (make/do)", rootKey: "bene", siblings: ["benevolent", "benefit", "benefactor"], synonyms: ["advantageous", "helpful", "salutary", "favorable"], antonyms: ["harmful", "detrimental", "adverse"], mnemonic: "'Bene' means good — like a benefit concert that helps people.", category: "Character" },
+      { word: "candid", phonetic: "KAN-did", pos: "adjective", tier: 1, definition: "Truthful and straightforward; honest without trying to soften the message.", nuance: "Suggests sincerity and refreshing openness rather than rudeness.", example: "She gave a candid critique of my draft that helped me cut three unnecessary pages.", root: "candere (to shine white/glow)", rootKey: "cand", siblings: ["candor", "incandescent", "candidate"], synonyms: ["frank", "forthright", "blunt", "sincere"], antonyms: ["evasive", "guarded", "deceitful"], mnemonic: "Think of a 'candid' photo — totally unposed, real, and honest.", category: "Rhetoric" },
+      { word: "chronicle", phonetic: "KRON-ih-kul", pos: "noun/verb", tier: 1, definition: "A factual written account of important events in the order they occurred.", nuance: "As a verb, means to record a history carefully over time.", example: "His grandmother's letters chronicle sixty years of neighborhood history.", root: "chron (time)", rootKey: "chron", siblings: ["chronological", "chronic", "synchronize"], synonyms: ["record", "annal", "history", "log"], antonyms: ["fabricate", "erase", "obscure"], mnemonic: "'Chron' is time — like a chronological timeline or chronometer watch.", category: "History" },
+      { word: "clarify", phonetic: "KLAIR-uh-fy", pos: "verb", tier: 1, definition: "To make a statement or situation less confused and more clearly understood.", nuance: "Used when removing ambiguity, not merely repeating louder.", example: "The professor paused to clarify the difference between correlation and causation.", root: "clarus (clear) + -fy (make)", rootKey: "clar", siblings: ["clarity", "declare", "clairvoyant"], synonyms: ["elucidate", "explain", "illuminate", "simplify"], antonyms: ["confuse", "obscure", "muddle"], mnemonic: "Clarify makes ideas crystal clear.", category: "Rhetoric" },
+      { word: "coherent", phonetic: "koh-HEER-unt", pos: "adjective", tier: 1, definition: "Logical, consistent, and clearly connected as a whole.", nuance: "Essential for praising clear essays, arguments, or plans.", example: "Despite her exhaustion, she delivered a coherent summary of the lab findings.", root: "co- (together) + haerere (stick)", rootKey: "her", siblings: ["adhere", "cohesion", "inherent"], synonyms: ["logical", "lucid", "unified", "structured"], antonyms: ["rambling", "disjointed", "incoherent"], mnemonic: "Ideas that 'co-here' stick together smoothly.", category: "Rhetoric" },
+      { word: "compassion", phonetic: "kum-PASH-un", pos: "noun", tier: 1, definition: "Sympathetic concern for the sufferings or misfortunes of others.", nuance: "Stronger than mere pity; often motivates helping action.", example: "The nurse treated every anxious patient with quiet patience and compassion.", root: "com- (with) + path/pass (feel/suffer)", rootKey: "path", siblings: ["empathy", "sympathy", "apathy"], synonyms: ["empathy", "kindness", "mercy", "benevolence"], antonyms: ["indifference", "cruelty", "apathy"], mnemonic: "'Com' (with) + 'passion' (suffering) = feeling with someone.", category: "Character" },
+      { word: "concise", phonetic: "kun-SYSE", pos: "adjective", tier: 1, definition: "Giving a lot of information clearly in just a few words.", nuance: "Brief AND comprehensive — never vague.", example: "Her concise abstract captured the entire study in four crisp sentences.", root: "con- (completely) + cis (cut)", rootKey: "cis", siblings: ["incisive", "precise", "excise"], synonyms: ["succinct", "terse", "brief", "compact"], antonyms: ["wordy", "verbose", "rambling"], mnemonic: "Concise cuts away extra words like scissors (cis).", category: "Literature" },
+      { word: "credible", phonetic: "KRED-uh-bul", pos: "adjective", tier: 1, definition: "Able to be believed; convincing and trustworthy.", nuance: "Refers to sources, evidence, or witnesses.", example: "A research paper relies on credible, peer-reviewed sources rather than rumors.", root: "cred (believe)", rootKey: "cred", siblings: ["incredible", "credibility", "creed"], synonyms: ["believable", "reliable", "plausible", "trustworthy"], antonyms: ["dubious", "implausible", "unreliable"], mnemonic: "'Cred' = believe; you give credit to a credible source.", category: "Law" },
+      { word: "deduce", phonetic: "dih-DOOS", pos: "verb", tier: 1, definition: "To arrive at a conclusion by reasoning from known facts.", nuance: "Moves from general clues to a specific logical conclusion.", example: "From the wet umbrellas by the door, we could deduce that the storm had arrived.", root: "de- (down/from) + duc (lead)", rootKey: "duc", siblings: ["induce", "reduce", "conducive"], synonyms: ["infer", "conclude", "reason", "extrapolate"], antonyms: ["guess", "speculate", "misread"], mnemonic: "De-duce = lead down from clues to the answer.", category: "Science" },
+      { word: "diligent", phonetic: "DIL-uh-junt", pos: "adjective", tier: 1, definition: "Having or showing steady, careful, and persistent effort.", nuance: "Highlights reliability and sustained attention to detail.", example: "Through diligent practice each morning, Leo mastered the difficult cello concerto.", root: "di- (apart) + leg (choose/care)", rootKey: "leg", siblings: ["negligent", "intellect", "collect"], synonyms: ["industrious", "assiduous", "conscientious", "thorough"], antonyms: ["lazy", "negligent", "careless"], mnemonic: "A diligent student digs into details every day.", category: "Character" },
+      { word: "empathy", phonetic: "EM-puh-thee", pos: "noun", tier: 1, definition: "The ability to understand and share the feelings of another person.", nuance: "Different from sympathy: empathy steps inside someone's shoes.", example: "Reading novels from varied perspectives builds deep empathy across cultures.", root: "em- (in) + path (feeling)", rootKey: "path", siblings: ["sympathy", "apathy", "antipathy"], synonyms: ["understanding", "compassion", "sensitivity", "affinity"], antonyms: ["apathy", "indifference", "detachment"], mnemonic: "'Em' (in) + 'path' (feeling) = stepping IN to someone's feelings.", category: "Psychology" },
+      { word: "enhance", phonetic: "en-HANS", pos: "verb", tier: 1, definition: "To intensify, increase, or further improve the quality, value, or extent of something.", nuance: "Used for polishing strengths rather than fixing broken things.", example: "Warm lighting can dramatically enhance the mood of a reading room.", root: "en- (in/make) + altus (high)", rootKey: "alt", siblings: ["exalt", "altitude", "altimeter"], synonyms: ["improve", "elevate", "augment", "amplify"], antonyms: ["diminish", "degrade", "weaken"], mnemonic: "Enhance raises something to a higher level.", category: "Rhetoric" },
+      { word: "evident", phonetic: "EV-uh-dunt", pos: "adjective", tier: 1, definition: "Plainly seen or understood; clearly apparent.", nuance: "Stronger than 'possible'; backed by visible signs.", example: "Her pride in the robotics team was evident from the moment they stepped onstage.", root: "e- (out) + vid (see)", rootKey: "spec", siblings: ["evidence", "visible", "provident"], synonyms: ["obvious", "apparent", "clear", "manifest"], antonyms: ["hidden", "obscure", "ambiguous"], mnemonic: "Evident shares a root with video — you can literally see it.", category: "Law" },
+      { word: "feasible", phonetic: "FEE-zuh-bul", pos: "adjective", tier: 1, definition: "Possible and practical to do easily or conveniently.", nuance: "Focuses on whether a plan works in real life, not just in theory.", example: "Converting the rooftop into a community garden proved both affordable and feasible.", root: "facere (to do/make)", rootKey: "fac", siblings: ["facility", "artifact", "benefactor"], synonyms: ["practical", "viable", "achievable", "workable"], antonyms: ["impractical", "impossible", "unfeasible"], mnemonic: "If it's feasible, it's easy to make happen.", category: "Science" },
+      { word: "innovate", phonetic: "IN-uh-vayt", pos: "verb", tier: 1, definition: "To introduce new ideas, original methods, or creative products.", nuance: "Implies meaningful novelty that changes how something is done.", example: "Small workshops often innovate faster than massive corporations.", root: "in- (in) + nov (new)", rootKey: "nov", siblings: ["novel", "novice", "renovate"], synonyms: ["invent", "pioneer", "modernize", "originate"], antonyms: ["imitate", "stagnate", "copy"], mnemonic: "'Nov' means new — like a novel idea.", category: "Science" },
+      { word: "integrity", phonetic: "in-TEG-rih-tee", pos: "noun", tier: 1, definition: "The quality of being honest and having strong, consistent moral principles.", nuance: "Also means wholeness or structural soundness (e.g., structural integrity).", example: "True integrity shows in how you act when nobody is keeping score.", root: "integer (whole/untouched)", rootKey: "teg", siblings: ["integral", "integrate", "tactile"], synonyms: ["honesty", "probity", "rectitude", "uprightness"], antonyms: ["dishonesty", "corruption", "duplicity"], mnemonic: "An integer is a whole number — integrity means a whole, undivided character.", category: "Character" },
+      { word: "lucid", phonetic: "LOO-sid", pos: "adjective", tier: 1, definition: "Expressed clearly and easy to understand; mentally sharp and bright.", nuance: "Often praises complex topics explained effortlessly.", example: "Her lucid explanation made quantum entanglement click for the entire class.", root: "luc (light/shine)", rootKey: "luc", siblings: ["elucidate", "translucent", "luminous"], synonyms: ["clear", "intelligible", "coherent", "pellucid"], antonyms: ["confusing", "murky", "obscure"], mnemonic: "'Luc' means light — a lucid explanation shines light on a topic.", category: "Rhetoric" },
+      { word: "metaphor", phonetic: "MET-uh-for", pos: "noun", tier: 1, definition: "A figure of speech comparing two unlike things by calling one the other.", nuance: "Unlike a simile, it omits 'like' or 'as'.", example: "Saying 'time is a thief' is a classic metaphor for how quickly years pass.", root: "meta- (across) + phor (carry)", rootKey: "phor", siblings: ["euphoria", "metamorphosis", "periphery"], synonyms: ["analogy", "figure", "allegory", "symbol"], antonyms: ["literalism", "fact"], mnemonic: "Meta (across) + phor (carry) = carrying meaning across from one thing to another.", category: "Literature" },
+      { word: "novice", phonetic: "NOV-is", pos: "noun", tier: 1, definition: "A person who is new to or inexperienced in a field or activity.", nuance: "Neutral and respectful, unlike 'amateur' which can sound dismissive.", example: "Even a novice baker can produce crusty sourdough with patience.", root: "nov (new)", rootKey: "nov", siblings: ["novelty", "innovate", "renovate"], synonyms: ["beginner", "neophyte", "apprentice", "rookie"], antonyms: ["expert", "veteran", "master"], mnemonic: "'Nov' = new — a novice is brand new to the craft.", category: "Character" },
+      { word: "optimistic", phonetic: "op-tih-MIS-tik", pos: "adjective", tier: 1, definition: "Hopeful and confident about the future or the success of something.", nuance: "Assumes positive outcomes are genuinely possible.", example: "Despite the rainy forecast, the organizers remained optimistic about turnout.", root: "optimus (best)", rootKey: "opt", siblings: ["optimal", "optimize", "optimum"], synonyms: ["hopeful", "sanguine", "positive", "buoyant"], antonyms: ["pessimistic", "cynical", "gloomy"], mnemonic: "Optimistic expects the OPTIMUM (best) outcome.", category: "Psychology" },
+      { word: "persistent", phonetic: "per-SIS-tunt", pos: "adjective", tier: 1, definition: "Continuing firmly in a course of action despite difficulty or opposition.", nuance: "Admirable when describing grit; annoying when describing a noise.", example: "Persistent effort turned her shaky first draft into an award-winning essay.", root: "per- (through) + sist (stand)", rootKey: "sist", siblings: ["insist", "consistent", "resist"], synonyms: ["tenacious", "resolute", "steadfast", "dogged"], antonyms: ["fickle", "quitting", "yielding"], mnemonic: "Standing firm THROUGH every obstacle.", category: "Character" },
+      { word: "versatile", phonetic: "VER-suh-tul", pos: "adjective", tier: 1, definition: "Able to adapt or be adapted to many different functions or activities.", nuance: "Praises both people with wide skills and multi-purpose tools.", example: "Cast-iron skillets are versatile enough to sear, bake, and simmer.", root: "vers/vert (turn)", rootKey: "vert", siblings: ["revert", "convert", "diverse"], synonyms: ["adaptable", "multifaceted", "resourceful", "flexible"], antonyms: ["limited", "rigid", "specialized"], mnemonic: "Can 'turn' (vers) effortlessly into many roles.", category: "Science" },
+
+      // TIER 2: Middle School / Core Prep (24 words)
+      { word: "ambiguous", phonetic: "am-BIG-yoo-us", pos: "adjective", tier: 2, definition: "Open to more than one interpretation; not having one clear meaning.", nuance: "Can be accidental confusion or deliberate poetic richness.", example: "The treaty's ambiguous wording left both sides arguing over the border.", root: "ambi- (both) + agere (drive/act)", rootKey: "ambi", siblings: ["ambivalent", "ambidextrous", "ambient"], synonyms: ["unclear", "equivocal", "vague", "cryptic"], antonyms: ["explicit", "unambiguous", "clear"], mnemonic: "'Ambi' means both — pulled in both directions with two meanings.", category: "Law" },
+      { word: "benevolent", phonetic: "buh-NEV-uh-lunt", pos: "adjective", tier: 2, definition: "Well-meaning and kindly; actively desiring good for others.", nuance: "Often describes generous leaders, mentors, or donors.", example: "A benevolent mentor quietly funded the club's travel to nationals.", root: "bene (good) + vol (wish/will)", rootKey: "bene", siblings: ["benefactor", "benediction", "malevolent"], synonyms: ["kindly", "charitable", "generous", "altruistic"], antonyms: ["malevolent", "malicious", "cruel"], mnemonic: "'Bene' (good) + 'vol' (wish) = wishing good for others.", category: "Character" },
+      { word: "catalyst", phonetic: "KAT-uh-list", pos: "noun", tier: 2, definition: "A person or thing that precipitates an event or speeds up change.", nuance: "Borrowed from chemistry, now widely used for social and personal change.", example: "The town hall speech acted as a catalyst for the recycling initiative.", root: "cata- (down) + lys (loosen/break)", rootKey: "lys", siblings: ["analyze", "catalyze", "dialysis"], synonyms: ["spark", "stimulus", "impetus", "trigger"], antonyms: ["deterrent", "hindrance", "impediment"], mnemonic: "A cat knocking over dominoes starts the whole chain reaction!", category: "Science" },
+      { word: "concur", phonetic: "kun-KUR", pos: "verb", tier: 2, definition: "To be of the same opinion; to agree or happen at the same time.", nuance: "Formal word common in legal opinions and academic debates.", example: "Three independent reviewers concurred with the study's central claim.", root: "con- (together) + cur (run)", rootKey: "cur", siblings: ["concurrent", "recur", "cursory"], synonyms: ["agree", "assent", "correspond", "align"], antonyms: ["dissent", "disagree", "diverge"], mnemonic: "Con- (together) + cur (run) = our thoughts run together in agreement.", category: "Law" },
+      { word: "contemporary", phonetic: "kun-TEM-puh-rer-ee", pos: "adjective/noun", tier: 2, definition: "Living or occurring at the same time; belonging to the present era.", nuance: "Can mean 'modern' OR 'someone alive in the same era as another person'.", example: "Mozart and Haydn were contemporaries who admired each other's craft.", root: "con- (together) + tempor (time)", rootKey: "chron", siblings: ["temporary", "extemporaneous", "tempo"], synonyms: ["modern", "current", "coeval", "present-day"], antonyms: ["ancient", "archaic", "obsolete"], mnemonic: "'Tempor' = time — sharing the same time period.", category: "History" },
+      { word: "convey", phonetic: "kun-VAY", pos: "verb", tier: 2, definition: "To transport or carry; to make an idea, impression, or feeling known.", nuance: "Stronger and more precise than 'say' or 'show'.", example: "Her brief pause conveyed more doubt than a paragraph of criticism.", root: "con- (together) + via (way/road)", rootKey: "via", siblings: ["deviate", "obvious", "via"], synonyms: ["communicate", "express", "transmit", "impart"], antonyms: ["conceal", "withhold", "suppress"], mnemonic: "A conveyor belt carries packages; you convey ideas.", category: "Rhetoric" },
+      { word: "cynical", phonetic: "SIN-ih-kul", pos: "adjective", tier: 2, definition: "Believing that people are motivated purely by self-interest; distrustful of sincerity.", nuance: "More jaded and bitter than healthy 'skeptical'.", example: "Years of broken promises left the voters deeply cynical about the campaign.", root: "kynikos (dog-like, ancient Greek philosophy)", rootKey: "cyn", siblings: ["cynic", "cynicism"], synonyms: ["skeptical", "distrustful", "jaded", "sardonic"], antonyms: ["optimistic", "trusting", "naive"], mnemonic: "A cynic assumes everyone has a hidden 'sin'-ister motive.", category: "Psychology" },
+      { word: "eloquent", phonetic: "EL-uh-kwunt", pos: "adjective", tier: 2, definition: "Fluent, persuasive, and gracefully expressive in speaking or writing.", nuance: "Refers to both beauty of phrasing and emotional power.", example: "The graduating senior delivered an eloquent tribute to her late coach.", root: "e- (out) + loqu (speak)", rootKey: "loqu", siblings: ["soliloquy", "colloquial", "loquacious"], synonyms: ["articulate", "expressive", "persuasive", "silver-tongued"], antonyms: ["inarticulate", "halting", "awkward"], mnemonic: "'Loqu' means speak — eloquent speech flows out effortlessly.", category: "Rhetoric" },
+      { word: "fluctuate", phonetic: "FLUK-choo-ayt", pos: "verb", tier: 2, definition: "To rise and fall irregularly in number, level, or amount.", nuance: "Suggests unpredictable waves rather than steady growth or decline.", example: "Mountain temperatures fluctuate wildly between bright noon and midnight.", root: "fluct (wave/flow)", rootKey: "flu", siblings: ["fluent", "affluent", "superfluous"], synonyms: ["vary", "oscillate", "shift", "wavering"], antonyms: ["stabilize", "plateau", "steady"], mnemonic: "Like waves flowing (fluct) up and down.", category: "Science" },
+      { word: "gregarious", phonetic: "gruh-GAIR-ee-us", pos: "adjective", tier: 2, definition: "Fond of company; sociable and thriving in groups.", nuance: "Also used in biology for animals living in herds or flocks.", example: "Unlike his quiet brother, Mateo is gregarious and knows every neighbor's name.", root: "greg (flock/herd)", rootKey: "greg", siblings: ["congregate", "segregate", "egregious"], synonyms: ["sociable", "outgoing", "convivial", "affable"], antonyms: ["reclusive", "aloof", "introverted"], mnemonic: "'Greg' means flock — Greg loves hanging out with the flock!", category: "Character" },
+      { word: "hypothesis", phonetic: "hy-POTH-uh-sis", pos: "noun", tier: 2, definition: "A proposed explanation made as a starting point for further investigation.", nuance: "Must be testable through observation or experiment.", example: "Our hypothesis predicted that seedlings under blue light would grow shorter stems.", root: "hypo- (under) + thesis (place/statement)", rootKey: "thes", siblings: ["thesis", "antithesis", "synthesis"], synonyms: ["theory", "supposition", "premise", "conjecture"], antonyms: ["fact", "certainty", "proof"], mnemonic: "A statement placed UNDER a theory to test it.", category: "Science" },
+      { word: "impartial", phonetic: "im-PAR-shul", pos: "adjective", tier: 2, definition: "Treating all rivals or disputants equally; fair and unbiased.", nuance: "Essential quality for judges, referees, and journalists.", example: "Both teams praised the impartial moderator who kept the debate balanced.", root: "im- (not) + part (part/side)", rootKey: "part", siblings: ["partial", "partisan", "bipartisan"], synonyms: ["unbiased", "neutral", "objective", "fair"], antonyms: ["biased", "partial", "prejudiced"], mnemonic: "Not taking a 'part' or side.", category: "Law" },
+      { word: "incredulous", phonetic: "in-KREJ-uh-lus", pos: "adjective", tier: 2, definition: "Unwilling or unable to believe something; showing skeptical disbelief.", nuance: "Describes a person's reaction — don't confuse with 'incredible'!", example: "He gave an incredulous laugh when told he had won the grand prize.", root: "in- (not) + cred (believe)", rootKey: "cred", siblings: ["credible", "credulous", "incredible"], synonyms: ["skeptical", "disbelieving", "dubious", "doubtful"], antonyms: ["credulous", "gullible", "trusting"], mnemonic: "A person who says 'No cred! I don't believe it!'", category: "Psychology" },
+      { word: "melancholy", phonetic: "MEL-un-kol-ee", pos: "noun/adjective", tier: 2, definition: "A feeling of thoughtful, lingering sadness, typically with no obvious cause.", nuance: "More poetic and reflective than sharp grief.", example: "Autumn twilight often carries a gentle melancholy.", root: "melan- (black) + chole (bile)", rootKey: "melan", siblings: ["melanin", "melancholic"], synonyms: ["wistful", "sorrowful", "pensive", "somber"], antonyms: ["cheerful", "buoyant", "jubilant"], mnemonic: "Melan-choly feels like a quiet rainy evening melody.", category: "Literature" },
+      { word: "nostalgia", phonetic: "nos-TAL-juh", pos: "noun", tier: 2, definition: "A sentimental longing or wistful affection for the past.", nuance: "Mixes warmth with a gentle ache that time has moved on.", example: "The smell of cedar pencils sparked instant nostalgia for elementary school.", root: "nostos (homecoming) + algos (pain)", rootKey: "alg", siblings: ["analgesic", "nostalgic"], synonyms: ["longing", "wistfulness", "reminiscence", "sentimentality"], antonyms: ["indifference", "forward-looking"], mnemonic: "Literally 'homesick pain' for happy past memories.", category: "Psychology" },
+      { word: "obscure", phonetic: "ub-SKYOOR", pos: "adjective/verb", tier: 2, definition: "Not discovered or known about; hard to understand or see clearly.", nuance: "As a verb, means to hide or block from view.", example: "Low clouds began to obscure the peaks just before sunset.", root: "ob- (over) + scurus (dark/covered)", rootKey: "scur", siblings: ["obscurity", "unobscured"], synonyms: ["hidden", "unclear", "ambiguous", "little-known"], antonyms: ["prominent", "clear", "obvious"], mnemonic: "Covered over in darkness — hidden from sight.", category: "Literature" },
+      { word: "pragmatic", phonetic: "prag-MAT-ik", pos: "adjective", tier: 2, definition: "Dealing with things sensibly and realistically based on practical considerations.", nuance: "Values results that work over abstract ideals.", example: "She took a pragmatic approach, fixing the leak before repainting the wall.", root: "pragma (deed/affair)", rootKey: "prag", siblings: ["pragmatism", "practice", "practical"], synonyms: ["practical", "realistic", "sensible", "matter-of-fact"], antonyms: ["idealistic", "impractical", "quixotic"], mnemonic: "PRAGmatic = PRACtical action.", category: "Rhetoric" },
+      { word: "resilient", phonetic: "rih-ZIL-yunt", pos: "adjective", tier: 2, definition: "Able to withstand or recover quickly from difficult conditions.", nuance: "Originally described elastic materials springing back into shape.", example: "Coastal marsh grasses are resilient enough to survive fierce winter tides.", root: "re- (back) + sal (leap/spring)", rootKey: "sal", siblings: ["salient", "assail", "somersault"], synonyms: ["adaptable", "hardy", "buoyant", "tough"], antonyms: ["fragile", "brittle", "vulnerable"], mnemonic: "Re- (back) + sal (leap) = leaping right back after a setback.", category: "Nature" },
+      { word: "scrutinize", phonetic: "SKROO-tuh-nyze", pos: "verb", tier: 2, definition: "To examine or inspect closely and thoroughly.", nuance: "Much more intense than 'glance' or 'read'.", example: "Historians continue to scrutinize the newly uncovered diary for clues.", root: "scrutari (search thoroughly)", rootKey: "scrut", siblings: ["inscrutable", "scrutiny"], synonyms: ["inspect", "examine", "analyze", "dissect"], antonyms: ["skim", "glance", "overlook"], mnemonic: "Scrutinize every screw and detail carefully.", category: "Law" },
+      { word: "subtle", phonetic: "SUT-ul", pos: "adjective", tier: 2, definition: "So delicate or precise as to be difficult to analyze or describe.", nuance: "Note the silent 'b'! Opposite of heavy-handed.", example: "There was a subtle shift in her tone that signaled she disagreed.", root: "sub- (under) + tela (web/thread)", rootKey: "sub", siblings: ["subtlety", "subdue", "sublime"], synonyms: ["delicate", "nuanced", "understated", "faint"], antonyms: ["blatant", "obvious", "overt"], mnemonic: "A subtle spider web (tela) is fine and delicate.", category: "Literature" },
+      { word: "tangible", phonetic: "TAN-juh-bul", pos: "adjective", tier: 2, definition: "Perceptible by touch; clear and definite enough to be real.", nuance: "Often describes real progress you can actually measure.", example: "After weeks of planning, the mural became a tangible gift to the neighborhood.", root: "tang/tact (touch)", rootKey: "tact", siblings: ["tactile", "intact", "contact"], synonyms: ["concrete", "palpable", "real", "material"], antonyms: ["abstract", "intangible", "vague"], mnemonic: "'Tang' means touch — you can literally touch something tangible.", category: "Science" },
+      { word: "tenacious", phonetic: "tuh-NAY-shus", pos: "adjective", tier: 2, definition: "Tending to keep a firm hold of something; stubbornly persistent.", nuance: "Usually admiring, suggesting grit that refuses to let go.", example: "The tenacious reporter spent eight months tracking down the public records.", root: "ten (hold)", rootKey: "ten", siblings: ["retain", "tenet", "tenant"], synonyms: ["persistent", "determined", "dogged", "resolute"], antonyms: ["yielding", "weak", "irresolute"], mnemonic: "'Ten' means hold — holding on with a ten-finger grip.", category: "Character" },
+      { word: "trivial", phonetic: "TRIV-ee-ul", pos: "adjective", tier: 2, definition: "Of little value or importance; commonplace.", nuance: "Use when dismissing minor distractions.", example: "We shouldn't delay the launch over a trivial font adjustment.", root: "tri- (three) + via (road)", rootKey: "via", siblings: ["trivia", "deviate", "obvious"], synonyms: ["minor", "insignificant", "petty", "negligible"], antonyms: ["vital", "crucial", "significant"], mnemonic: "Trivial facts are like 'trivia' — fun, not crucial.", category: "Rhetoric" },
+      { word: "validate", phonetic: "VAL-uh-dayt", pos: "verb", tier: 2, definition: "To check or prove the validity or accuracy of; to recognize as worthwhile.", nuance: "Used in both scientific testing and emotional empathy.", example: "Follow-up trials helped validate the original vaccine findings.", root: "val (strong/worth)", rootKey: "val", siblings: ["valiant", "equivalent", "prevalent"], synonyms: ["confirm", "verify", "corroborate", "affirm"], antonyms: ["invalidate", "refute", "disprove"], mnemonic: "To validate is to show it has real VALUE.", category: "Science" },
+
+      // TIER 3: High School / SAT Core (24 words)
+      { word: "alacrity", phonetic: "uh-LAK-rih-tee", pos: "noun", tier: 3, definition: "Brisk and cheerful readiness; eager promptness.", nuance: "Conveys upbeat enthusiasm, not reluctant obedience.", example: "She accepted the invitation to lead the debate team with alacrity.", root: "alacer (lively/eager)", rootKey: "alac", siblings: ["allegro"], synonyms: ["eagerness", "enthusiasm", "readiness", "promptness"], antonyms: ["apathy", "reluctance", "hesitation"], mnemonic: "Sounds like 'a lack' — irony! Alacrity means zero lack of eagerness.", category: "Character" },
+      { word: "anomaly", phonetic: "uh-NOM-uh-lee", pos: "noun", tier: 3, definition: "Something that deviates from what is standard, normal, or expected.", nuance: "Frequent in science, data analysis, and history essays.", example: "Astronomers noticed an anomaly in the star's light curve every four days.", root: "a- (not) + homalos (even/normal)", rootKey: "nom", siblings: ["anomalous", "abnormal"], synonyms: ["outlier", "aberration", "deviation", "irregularity"], antonyms: ["norm", "standard", "regularity"], mnemonic: "A-NORMAL-y — something that is NOT normal.", category: "Science" },
+      { word: "capricious", phonetic: "kuh-PRISH-us", pos: "adjective", tier: 3, definition: "Given to sudden and unaccountable changes of mood or behavior.", nuance: "Often describes fickle weather, rulers, or tastes.", example: "New England's capricious spring weather swung from snow to sunshine in a day.", root: "capra (goat)", rootKey: "capr", siblings: ["caprice"], synonyms: ["fickle", "mercurial", "volatile", "erratic"], antonyms: ["steadfast", "consistent", "predictable"], mnemonic: "A goat (capra) jumps unpredictably anywhere it pleases!", category: "Character" },
+      { word: "circumspect", phonetic: "SUR-kum-spekt", pos: "adjective", tier: 3, definition: "Wary and unwilling to take risks; carefully considering all consequences.", nuance: "Wise caution rather than cowardice.", example: "The ambassador stayed circumspect during the tense press briefing.", root: "circum- (around) + spect (look)", rootKey: "spec", siblings: ["inspect", "prospect", "retrospect"], synonyms: ["cautious", "prudent", "wary", "guarded"], antonyms: ["reckless", "impulsive", "rash"], mnemonic: "Circum- (around) + spect (look) = looking all around before stepping.", category: "Rhetoric" },
+      { word: "corroborate", phonetic: "kuh-ROB-uh-rayt", pos: "verb", tier: 3, definition: "To confirm or give support to a statement, theory, or finding.", nuance: "Especially common in journalism, law, and scientific research.", example: "Two independent eyewitnesses corroborated the cyclist's account.", root: "cor- (together) + robor (strength)", rootKey: "rob", siblings: ["robust", "corroboration"], synonyms: ["confirm", "substantiate", "verify", "validate"], antonyms: ["contradict", "refute", "disprove"], mnemonic: "Makes an argument 'robust' (strong) with extra proof.", category: "Law" },
+      { word: "demagogue", phonetic: "DEM-uh-gog", pos: "noun", tier: 3, definition: "A political leader who gains support by appealing to popular desires and prejudices rather than rational argument.", nuance: "Strongly critical term in civics and history.", example: "The playwright warned how a demagogue can hijack fear during a crisis.", root: "demos (people) + agogos (leader)", rootKey: "dem", siblings: ["democracy", "epidemic", "pedagogue"], synonyms: ["agitator", "firebrand", "rabble-rouser"], antonyms: ["statesman", "peacemaker"], mnemonic: "Demos (people) + gog (lead) = leading the crowd astray with emotion.", category: "History" },
+      { word: "ephemeral", phonetic: "ih-FEM-er-ul", pos: "adjective", tier: 3, definition: "Lasting for a very short time; fleeting.", nuance: "Poetic word for beauty, trends, or moments that vanish swiftly.", example: "Cherry blossoms are celebrated precisely because their bloom is ephemeral.", root: "epi- (upon) + hemera (day)", rootKey: "hemer", siblings: ["ephemera"], synonyms: ["fleeting", "transient", "evanescent", "brief"], antonyms: ["enduring", "permanent", "perpetual"], mnemonic: "Lasting only a single day (hemera).", category: "Nature" },
+      { word: "equivocal", phonetic: "ih-KWIV-uh-kul", pos: "adjective", tier: 3, definition: "Open to more than one interpretation; deliberately ambiguous or uncertain.", nuance: "Often implies someone is dodging a clear yes or no.", example: "The company issued an equivocal statement about future layoffs.", root: "equi- (equal) + voc (voice)", rootKey: "voc", siblings: ["unequivocal", "vocal", "advocate"], synonyms: ["ambiguous", "evasive", "vague", "indefinite"], antonyms: ["unequivocal", "explicit", "definite"], mnemonic: "Giving two EQUAL voices (voc) so nobody knows what you really mean.", category: "Rhetoric" },
+      { word: "fastidious", phonetic: "fas-TID-ee-us", pos: "adjective", tier: 3, definition: "Very attentive to and concerned about accuracy and detail; hard to please.", nuance: "Bordering on perfectionist or fussy.", example: "The fastidious watchmaker cleaned each gear under a bright magnifier.", root: "fastidium (loathing/fussiness)", rootKey: "fastid", siblings: ["fastidiousness"], synonyms: ["meticulous", "scrupulous", "exacting", "particular"], antonyms: ["sloppy", "careless", "lax"], mnemonic: "Fastidious people fuss over tiny details.", category: "Character" },
+      { word: "iconoclast", phonetic: "eye-KON-uh-klast", pos: "noun", tier: 3, definition: "A person who attacks or criticizes cherished beliefs or institutions.", nuance: "Often applied to bold thinkers, artists, or reformers.", example: "The architect was an iconoclast who rejected ornate facades for bare steel and glass.", root: "eikon (image) + klan (break)", rootKey: "clast", siblings: ["icon", "iconoclastic"], synonyms: ["rebel", "dissenter", "maverick", "nonconformist"], antonyms: ["conformist", "traditionalist"], mnemonic: "Literally an 'image-breaker' — breaking outdated icons.", category: "History" },
+      { word: "immutable", phonetic: "ih-MYOO-tuh-bul", pos: "adjective", tier: 3, definition: "Unchanging over time or unable to be changed.", nuance: "Often used for laws of physics, deeply held truths, or constants.", example: "The speed of light in a vacuum is treated as an immutable constant.", root: "im- (not) + mut (change)", rootKey: "mut", siblings: ["mutate", "mutual", "commute"], synonyms: ["unchanging", "permanent", "fixed", "unalterable"], antonyms: ["mutable", "changeable", "variable"], mnemonic: "Im- (not) + mut (mutate) = cannot mutate or change.", category: "Science" },
+      { word: "laconic", phonetic: "luh-KON-ik", pos: "adjective", tier: 3, definition: "Using very few words; concise to the point of seeming curt or mysterious.", nuance: "Famous example: Spartans replying simply 'If' to a threat.", example: "Asked if he enjoyed the hike, the laconic ranger replied, 'Fine view.'", root: "Laconia (region of Sparta)", rootKey: "lac", siblings: ["laconically"], synonyms: ["terse", "succinct", "concise", "pithy"], antonyms: ["verbose", "loquacious", "garrulous"], mnemonic: "Low word count = Laconic.", category: "Rhetoric" },
+      { word: "loquacious", phonetic: "loh-KWAY-shus", pos: "adjective", tier: 3, definition: "Tending to talk a great deal; very talkative.", nuance: "More playful and literary than 'chatty'.", example: "Our loquacious taxi driver narrated the history of every bridge we crossed.", root: "loqu (speak)", rootKey: "loqu", siblings: ["eloquent", "colloquial", "soliloquy"], synonyms: ["talkative", "garrulous", "voluble", "chatty"], antonyms: ["taciturn", "laconic", "reticent"], mnemonic: "'Loqu' means speak — a loquacious person speaks loads!", category: "Character" },
+      { word: "magnanimous", phonetic: "mag-NAN-uh-mus", pos: "adjective", tier: 3, definition: "Generous or forgiving, especially toward a rival or someone less powerful.", nuance: "Literally 'great-souled' — gracious in victory.", example: "In a magnanimous gesture, the champion praised her opponent's strategy.", root: "magn- (great) + anim (soul/spirit)", rootKey: "anim", siblings: ["magnify", "unanimous", "animate"], synonyms: ["generous", "noble", "gracious", "chivalrous"], antonyms: ["petty", "vindictive", "mean-spirited"], mnemonic: "Great (magn) soul (anim) = rising above pettiness.", category: "Character" },
+      { word: "mitigate", phonetic: "MIT-uh-gayt", pos: "verb", tier: 3, definition: "To make less severe, serious, or painful.", nuance: "Softens damage rather than eliminating it completely.", example: "Planting shade trees helped mitigate the summer heat on city blocks.", root: "mitis (mild/gentle)", rootKey: "mit", siblings: ["mitigation", "unmitigated"], synonyms: ["alleviate", "lessen", "reduce", "ameliorate"], antonyms: ["aggravate", "exacerbate", "worsen"], mnemonic: "Mitigate makes a problem milder (like a mitt softening a fastball).", category: "Law" },
+      { word: "ostentatious", phonetic: "os-ten-TAY-shus", pos: "adjective", tier: 3, definition: "Characterized by vulgar or pretentious display; designed to impress or attract notice.", nuance: "Always carries a mild criticism of showing off.", example: "He bypassed the ostentatious mansion for a quiet cedar cabin.", root: "ostentare (show off)", rootKey: "ten", siblings: ["ostensible", "pretentious"], synonyms: ["showy", "flashy", "flamboyant", "pretentious"], antonyms: ["modest", "understated", "unassuming"], mnemonic: "Showing off 'tons' of flashy stuff.", category: "Character" },
+      { word: "paradigm", phonetic: "PAIR-uh-dyme", pos: "noun", tier: 3, definition: "A typical example, pattern, or overarching framework of something.", nuance: "A 'paradigm shift' changes the entire way a field thinks.", example: "Plate tectonics created a new paradigm in twentieth-century geology.", root: "para- (beside) + deiknynai (show)", rootKey: "para", siblings: ["paragon", "paradox", "parallel"], synonyms: ["model", "framework", "archetype", "standard"], antonyms: ["anomaly", "outlier"], mnemonic: "Think of a 'pair of dimes' setting a standard pattern.", category: "Science" },
+      { word: "pragmatism", phonetic: "PRAG-muh-tiz-um", pos: "noun", tier: 3, definition: "An approach that assesses the truth or success of theories in terms of practical application.", nuance: "Philosophical and political focus on what works.", example: "Her pragmatism kept the committee focused on achievable budget goals.", root: "pragma (deed/action)", rootKey: "prag", siblings: ["pragmatic", "practice"], synonyms: ["practicality", "realism", "sensibility"], antonyms: ["idealism", "dogmatism"], mnemonic: "Focusing on practical deeds, not just theory.", category: "Philosophy" },
+      { word: "reticent", phonetic: "RET-uh-sunt", pos: "adjective", tier: 3, definition: "Not revealing one's thoughts or feelings readily; reluctant to speak.", nuance: "Implies reserve or shyness rather than rudeness.", example: "He was reticent about his family history until he knew us well.", root: "re- (back) + tic (be silent)", rootKey: "tac", siblings: ["tacit", "taciturn"], synonyms: ["reserved", "guarded", "quiet", "shy"], antonyms: ["forthcoming", "loquacious", "candid"], mnemonic: "'Tic' means silent — holding words back quietly.", category: "Character" },
+      { word: "sanguine", phonetic: "SANG-gwin", pos: "adjective", tier: 3, definition: "Optimistic or positive, especially in an apparently bad or difficult situation.", nuance: "More poised and calm than bubbly optimism.", example: "Even after the funding cut, the director remained sanguine about the season.", root: "sanguis (blood)", rootKey: "sang", siblings: ["consanguinity"], synonyms: ["optimistic", "hopeful", "confident", "buoyant"], antonyms: ["pessimistic", "despondent", "gloomy"], mnemonic: "Warm-blooded cheerfulness even under pressure.", category: "Psychology" },
+      { word: "superfluous", phonetic: "soo-PUR-floo-us", pos: "adjective", tier: 3, definition: "Unnecessary, especially through being more than enough.", nuance: "Classic editing word for extra fluff.", example: "She trimmed every superfluous adjective so the argument hit harder.", root: "super- (above/over) + flu (flow)", rootKey: "flu", siblings: ["fluent", "affluent", "fluctuate"], synonyms: ["redundant", "excessive", "surplus", "unnecessary"], antonyms: ["essential", "necessary", "vital"], mnemonic: "Over-flowing (super-flu) — more than you actually need.", category: "Literature" },
+      { word: "taciturn", phonetic: "TAS-ih-turn", pos: "adjective", tier: 3, definition: "Reserved or uncommunicative in speech; saying little.", nuance: "Usually describes a person's habitual personality.", example: "The taciturn lighthouse keeper spoke rarely, preferring the company of books.", root: "tac (silent)", rootKey: "tac", siblings: ["tacit", "reticent"], synonyms: ["quiet", "reserved", "reticent", "laconic"], antonyms: ["loquacious", "talkative", "garrulous"], mnemonic: "'Tac' means silent — silent by habit.", category: "Character" },
+      { word: "ubiquitous", phonetic: "yoo-BIK-wih-tus", pos: "adjective", tier: 3, definition: "Present, appearing, or found everywhere.", nuance: "Great for describing modern tech, trends, or widespread ideas.", example: "QR codes have become ubiquitous on restaurant menus and museum plaques.", root: "ubique (everywhere)", rootKey: "ubiq", siblings: ["ubiquity"], synonyms: ["omnipresent", "pervasive", "universal", "everywhere"], antonyms: ["rare", "scarce", "isolated"], mnemonic: "Ubi-quit-ous: it never quits showing up everywhere!", category: "Science" },
+      { word: "vacillate", phonetic: "VAS-uh-layt", pos: "verb", tier: 3, definition: "To alternate or waver between different opinions or actions; be indecisive.", nuance: "Captures back-and-forth hesitation.", example: "He continued to vacillate between studying architecture and marine biology.", root: "vacillare (sway/waver)", rootKey: "vac", siblings: ["vacuous", "vacate", "evacuate"], synonyms: ["waver", "hesitate", "fluctuate", "dither"], antonyms: ["decide", "commit", "persist"], mnemonic: "Sounds like 'oscillate' — swinging back and forth between choices.", category: "Psychology" },
+
+      // TIER 4: AP / Advanced Rhetoric (24 words)
+      { word: "acrimonious", phonetic: "ak-rih-MOH-nee-us", pos: "adjective", tier: 4, definition: "Angry and bitter, typically describing speech or debate.", nuance: "Conveys sharp, lingering hostility.", example: "The acrimonious zoning hearing dragged on well past midnight.", root: "acer (sharp/bitter)", rootKey: "ac", siblings: ["acrid", "acumen", "exacerbate"], synonyms: ["bitter", "vitriolic", "hostile", "caustic"], antonyms: ["cordial", "amicable", "harmonious"], mnemonic: "'Ac' means sharp — sharp, bitter words.", category: "Rhetoric" },
+      { word: "ameliorate", phonetic: "uh-MEEL-yuh-rayt", pos: "verb", tier: 4, definition: "To make something bad or unsatisfactory better.", nuance: "Formal policy and history verb.", example: "New transit lanes helped ameliorate chronic rush-hour congestion.", root: "melior (better)", rootKey: "mel", siblings: ["meliorate"], synonyms: ["improve", "alleviate", "mitigate", "better"], antonyms: ["exacerbate", "worsen", "aggravate"], mnemonic: "Sounds like 'a meal or eight' makes a bad mood better!", category: "History" },
+      { word: "anachronism", phonetic: "uh-NAK-ruh-niz-um", pos: "noun", tier: 4, definition: "A thing belonging or appropriate to a period other than that in which it exists.", nuance: "Think of a wristwatch in a medieval film.", example: "Seeing a plastic water bottle on the Victorian desk was a jarring anachronism.", root: "ana- (against/back) + chron (time)", rootKey: "chron", siblings: ["chronicle", "chronological", "chronic"], synonyms: ["misplacement", "throwback", "relic"], antonyms: ["contemporary"], mnemonic: "Against (ana) time (chron) — out of its proper era.", category: "History" },
+      { word: "apathy", phonetic: "AP-uh-thee", pos: "noun", tier: 4, definition: "Lack of interest, enthusiasm, or concern.", nuance: "Often more dangerous than opposition in civic life.", example: "Voter apathy, rather than hostility, kept turnout unusually low.", root: "a- (without) + path (feeling)", rootKey: "path", siblings: ["empathy", "sympathy", "antipathy"], synonyms: ["indifference", "lethargy", "unconcern", "detachment"], antonyms: ["passion", "enthusiasm", "zeal"], mnemonic: "'A' (without) + 'path' (feeling) = zero feeling.", category: "Psychology" },
+      { word: "cacophony", phonetic: "kuh-KOF-uh-nee", pos: "noun", tier: 4, definition: "A harsh, discordant mixture of sounds.", nuance: "Opposite of euphony (sweet sound).", example: "The subway platform echoed with a cacophony of brakes, bells, and chatter.", root: "kakos (bad) + phon (sound)", rootKey: "phon", siblings: ["euphony", "symphony", "phonetic"], synonyms: ["din", "discord", "racket", "clamor"], antonyms: ["euphony", "harmony", "silence"], mnemonic: "Bad (caco) + sound (phony) = awful noise.", category: "Literature" },
+      { word: "cogent", phonetic: "KOH-junt", pos: "adjective", tier: 4, definition: "Clear, logical, and compellingly convincing.", nuance: "High praise for arguments and legal briefs.", example: "She presented a cogent defense backed by three decades of climate data.", root: "co- (together) + agere (drive)", rootKey: "ag", siblings: ["agency", "agenda", "coagent"], synonyms: ["compelling", "persuasive", "lucid", "convincing"], antonyms: ["weak", "unconvincing", "fallacious"], mnemonic: "Drives points together into an airtight case.", category: "Rhetoric" },
+      { word: "didactic", phonetic: "dy-DAK-tik", pos: "adjective", tier: 4, definition: "Intended to teach, often with an overly moralizing or lecturing tone.", nuance: "Can be neutral ('educational') or mildly critical ('preachy').", example: "The fable's didactic ending left no doubt about the lesson.", root: "didaskein (to teach)", rootKey: "did", siblings: ["autodidact"], synonyms: ["instructive", "educational", "moralistic", "pedagogic"], antonyms: ["uninstructive", "lighthearted"], mnemonic: "A 'didactic' teacher wants to direct your ethics.", category: "Literature" },
+      { word: "disparate", phonetic: "DIS-puh-rit", pos: "adjective", tier: 4, definition: "Essentially different in kind; not allowing comparison.", nuance: "Stronger than 'different' — implies apples vs. galaxies.", example: "The anthology weaves together disparate voices from five continents.", root: "dis- (apart) + par (equal)", rootKey: "par", siblings: ["disparity", "parity", "compare"], synonyms: ["divergent", "dissimilar", "contrasting", "distinct"], antonyms: ["similar", "homogeneous", "akin"], mnemonic: "Not on 'par' (equal) — worlds apart.", category: "Rhetoric" },
+      { word: "dogmatic", phonetic: "dog-MAT-ik", pos: "adjective", tier: 4, definition: "Inclined to lay down principles as undeniably true without considering evidence.", nuance: "Implies rigid, unyielding certainty.", example: "Scientific progress slows whenever researchers grow dogmatic.", root: "dogma (fixed opinion/belief)", rootKey: "dogm", siblings: ["dogma", "dogmatism"], synonyms: ["rigid", "inflexible", "doctrinaire", "opinionated"], antonyms: ["open-minded", "flexible", "pragmatic"], mnemonic: "Like a stubborn guard dog refusing to budge.", category: "Philosophy" },
+      { word: "enervate", phonetic: "EN-er-vayt", pos: "verb", tier: 4, definition: "To cause someone to feel drained of energy or vitality.", nuance: "Watch out! It does NOT mean 'energize' — it means the exact opposite!", example: "The humid afternoon heat seemed to enervate the entire tennis squad.", root: "e- (out) + nervus (sinew/strength)", rootKey: "nerv", siblings: ["unnerve", "nervous"], synonyms: ["exhaust", "weaken", "debilitate", "drain"], antonyms: ["energize", "invigorate", "revitalize"], mnemonic: "Taking the 'nerve' (energy) OUT of you!", category: "Psychology" },
+      { word: "esoteric", phonetic: "es-uh-TER-ik", pos: "adjective", tier: 4, definition: "Intended for or likely to be understood by only a small number of people with specialized knowledge.", nuance: "Used for niche jargon, rare hobbies, or obscure philosophy.", example: "The lecture drifted into esoteric equations few non-physicists followed.", root: "esoteros (inner/within)", rootKey: "eso", siblings: ["exoteric"], synonyms: ["arcane", "obscure", "abstruse", "cryptic"], antonyms: ["mainstream", "accessible", "familiar"], mnemonic: "Only the inner circle gets it.", category: "Philosophy" },
+      { word: "exacerbate", phonetic: "ig-ZAS-er-bayt", pos: "verb", tier: 4, definition: "To make a problem, bad situation, or negative feeling worse.", nuance: "Formal antonym of 'mitigate' and 'ameliorate'.", example: "Ignoring the warning light will only exacerbate the engine trouble.", root: "ex- (thoroughly) + acer (bitter/harsh)", rootKey: "ac", siblings: ["acrimonious", "acrid"], synonyms: ["worsen", "aggravate", "intensify", "compound"], antonyms: ["mitigate", "alleviate", "ameliorate"], mnemonic: "Making a bitter (acer) situation even harsher.", category: "Law" },
+      { word: "fallacious", phonetic: "fuh-LAY-shus", pos: "adjective", tier: 4, definition: "Based on a mistaken belief or flawed logical reasoning.", nuance: "Core AP Lang / Rhetoric word.", example: "The editorial rested on a fallacious comparison between two unrelated eras.", root: "fall (deceive)", rootKey: "fall", siblings: ["fallacy", "infallible", "false"], synonyms: ["flawed", "specious", "misleading", "erroneous"], antonyms: ["sound", "valid", "logical"], mnemonic: "A FALL-acious argument falls apart under logic.", category: "Rhetoric" },
+      { word: "hackneyed", phonetic: "HAK-need", pos: "adjective", tier: 4, definition: "Lacking significance through having been overused; unoriginal and trite.", nuance: "Great for critiquing clichés in writing.", example: "The movie relied on hackneyed dialogue we had heard a dozen times.", root: "Hackney (horse hired out repeatedly)", rootKey: "hack", siblings: ["cliché"], synonyms: ["trite", "banal", "overused", "stale"], antonyms: ["original", "fresh", "novel"], mnemonic: "Used so many times it's completely 'hacked' out.", category: "Literature" },
+      { word: "hegemony", phonetic: "hih-JEM-uh-nee", pos: "noun", tier: 4, definition: "Leadership or dominance, especially by one country or social group over others.", nuance: "Frequent in world history and political theory.", example: "Historians debated the cultural hegemony of the empire along trade routes.", root: "hegemon (leader)", rootKey: "heg", siblings: ["hegemonic"], synonyms: ["dominance", "supremacy", "ascendancy", "authority"], antonyms: ["subservience", "weakness"], mnemonic: "A hegemon sits at the head of the pyramid.", category: "History" },
+      { word: "inscrutable", phonetic: "in-SKROO-tuh-bul", pos: "adjective", tier: 4, definition: "Impossible to understand or interpret.", nuance: "Often describes a poker face or mysterious code.", example: "The judge maintained an inscrutable expression throughout closing arguments.", root: "in- (not) + scrut (search/examine)", rootKey: "scrut", siblings: ["scrutinize", "scrutiny"], synonyms: ["enigmatic", "unfathomable", "cryptic", "mysterious"], antonyms: ["transparent", "obvious", "readable"], mnemonic: "Even if you SCRUTinize it, you still can't read it.", category: "Literature" },
+      { word: "obfuscate", phonetic: "OB-fus-kayt", pos: "verb", tier: 4, definition: "To render obscure, unclear, or unintelligible — often intentionally.", nuance: "Suggests throwing up a smokescreen of jargon.", example: "Complex footnotes can sometimes obfuscate a simple policy choice.", root: "ob- (over) + fusc (dark)", rootKey: "fusc", siblings: ["obfuscation"], synonyms: ["obscure", "muddle", "confuse", "becloud"], antonyms: ["clarify", "elucidate", "illuminate"], mnemonic: "Turning everything dark (fusc) and foggy.", category: "Rhetoric" },
+      { word: "ostensible", phonetic: "os-TEN-suh-bul", pos: "adjective", tier: 4, definition: "Stated or appearing to be true, though not necessarily so.", nuance: "Signals skepticism about the surface excuse.", example: "The ostensible reason for the delay was weather, though rumors blamed budgets.", root: "ob- (against) + tend (stretch/show)", rootKey: "ten", siblings: ["ostentatious", "pretense"], synonyms: ["apparent", "supposed", "professed", "alleged"], antonyms: ["actual", "genuine", "real"], mnemonic: "Ostensible is just the outward 'show' — look deeper.", category: "Law" },
+      { word: "pedantic", phonetic: "puh-DAN-tik", pos: "adjective", tier: 4, definition: "Excessively concerned with minor details, rules, or showing off book learning.", nuance: "Describes someone who corrects tiny grammar slips mid-story.", example: "His pedantic interruption derailed an otherwise lively conversation.", root: "paideuein (educate)", rootKey: "ped", siblings: ["pedagogue", "pedagogy"], synonyms: ["fussy", "nitpicky", "doctrinaire", "bookish"], antonyms: ["relaxed", "informal", "imprecise"], mnemonic: "A pedant nitpicks every pedestrian detail.", category: "Rhetoric" },
+      { word: "polemic", phonetic: "puh-LEM-ik", pos: "noun", tier: 4, definition: "A strong verbal or written attack on someone or something.", nuance: "Passionate, controversial argument rather than balanced essay.", example: "The pamphlet was a fiery polemic against unregulated factories.", root: "polemos (war)", rootKey: "pol", siblings: ["polemical"], synonyms: ["diatribe", "tirade", "critique", "attack"], antonyms: ["praise", "encomium", "eulogy"], mnemonic: "A verbal war (polemos) on paper.", category: "Rhetoric" },
+      { word: "recalcitrant", phonetic: "rih-KAL-sih-trunt", pos: "adjective", tier: 4, definition: "Having an obstinately uncooperative attitude toward authority or discipline.", nuance: "Vivid image of kicking back stubbornly.", example: "The recalcitrant mule refused to budge onto the wooden bridge.", root: "re- (back) + calcitr (kick with heel)", rootKey: "calc", siblings: ["recalcitrance"], synonyms: ["defiant", "obstinate", "unruly", "stubborn"], antonyms: ["compliant", "amenable", "docile"], mnemonic: "Kicking back (calcitr) at authority!", category: "Character" },
+      { word: "salient", phonetic: "SAY-lee-unt", pos: "adjective", tier: 4, definition: "Most noticeable, prominent, or important.", nuance: "Great for summarizing key takeaways.", example: "Her memo distilled the salient findings into three crisp bullet points.", root: "sal (leap/spring)", rootKey: "sal", siblings: ["resilient", "assail"], synonyms: ["prominent", "notable", "key", "striking"], antonyms: ["minor", "trivial", "obscure"], mnemonic: "Salient points literally 'leap' (sal) off the page.", category: "Rhetoric" },
+      { word: "specious", phonetic: "SPEE-shus", pos: "adjective", tier: 4, definition: "Superficially plausible, but actually wrong or misleading.", nuance: "Sounds smart at first glance, crumbles under scrutiny.", example: "The advertisement relied on a specious claim about instant mastery.", root: "spec (look/appear)", rootKey: "spec", siblings: ["inspect", "spectacle", "conspicuous"], synonyms: ["misleading", "fallacious", "deceptive", "spurious"], antonyms: ["valid", "sound", "genuine"], mnemonic: "Looks (spec) good on the surface, but is hollow inside.", category: "Rhetoric" },
+      { word: "verisimilitude", phonetic: "ver-uh-sih-MIL-uh-tood", pos: "noun", tier: 4, definition: "The appearance of being true or real.", nuance: "Favorite literary criticism term for realistic storytelling.", example: "Authentic period slang gave the historical novel striking verisimilitude.", root: "ver (truth) + simil (like)", rootKey: "ver", siblings: ["verify", "veracity", "verdict"], synonyms: ["realism", "authenticity", "plausibility"], antonyms: ["implausibility", "falseness"], mnemonic: "Ver (truth) + simil (similar) = feeling similar to the truth.", category: "Literature" },
+
+      // TIER 5: Scholarly / GRE (24 words)
+      { word: "abnegation", phonetic: "ab-nuh-GAY-shun", pos: "noun", tier: 5, definition: "The act of renouncing or rejecting something desired, such as a privilege or pleasure.", nuance: "Conveys disciplined self-denial.", example: "The monk's life was marked by quiet abnegation and service.", root: "ab- (away) + neg (deny)", rootKey: "neg", siblings: ["negate", "renege", "abnegate"], synonyms: ["renunciation", "self-denial", "abstinence"], antonyms: ["indulgence", "gratification", "excess"], mnemonic: "Saying 'NO' (neg) and pushing desires away (ab).", category: "Philosophy" },
+      { word: "apotheosis", phonetic: "uh-poth-ee-OH-sis", pos: "noun", tier: 5, definition: "The highest point in the development of something; elevation to divine status.", nuance: "Ultimate culmination or pinnacle.", example: "Many critics view that symphony as the apotheosis of Romantic music.", root: "apo- (away/up) + theos (god)", rootKey: "theo", siblings: ["theology", "pantheon", "atheism"], synonyms: ["pinnacle", "zenith", "culmination", "apex"], antonyms: ["nadir", "decline", "low point"], mnemonic: "Elevated to the level of a god (theos) — the absolute peak.", category: "Literature" },
+      { word: "pellucid", phonetic: "puh-LOO-sid", pos: "adjective", tier: 5, definition: "Translucently clear in appearance or style.", nuance: "Poetic upgrade to 'lucid'.", example: "Morning sunlight shone straight through the pellucid alpine stream.", root: "per- (through) + luc (light)", rootKey: "luc", siblings: ["lucid", "elucidate", "translucent"], synonyms: ["crystal-clear", "transparent", "limpid", "lucid"], antonyms: ["murky", "turbid", "opaque"], mnemonic: "Light (luc) shines straight through (per).", category: "Literature" },
+      { word: "chicanery", phonetic: "shih-KAY-nuh-ree", pos: "noun", tier: 5, definition: "The use of trickery or legalistic deception to achieve a political, financial, or legal purpose.", nuance: "Wryly disapproving.", example: "The audit exposed years of accounting chicanery disguised as fees.", root: "chicaner (to quibble/trick)", rootKey: "chic", siblings: ["chicane"], synonyms: ["trickery", "deception", "subterfuge", "duplicity"], antonyms: ["honesty", "candor", "integrity"], mnemonic: "Sneaky 'she-can-ery' trickery.", category: "Law" },
+      { word: "desultory", phonetic: "DES-ul-tor-ee", pos: "adjective", tier: 5, definition: "Lacking a plan, purpose, or enthusiasm; jumping erratically between subjects.", nuance: "Describes drifting conversations or half-hearted study.", example: "After midnight, our desultory conversation wandered from recipes to Mars.", root: "de- (down) + sal (leap)", rootKey: "sal", siblings: ["salient", "resilient"], synonyms: ["aimless", "haphazard", "erratic", "rambling"], antonyms: ["systematic", "focused", "methodical"], mnemonic: "Leaping (sal) aimlessly from topic to topic.", category: "Rhetoric" },
+      { word: "ebullient", phonetic: "ih-BOOL-yunt", pos: "adjective", tier: 5, definition: "Cheerful and full of overflowing energy.", nuance: "Literally 'boiling over' with joy.", example: "The ebullient coach leapt onto the bench when the buzzer sounded.", root: "e- (out) + bullire (boil)", rootKey: "bul", siblings: ["ebullience"], synonyms: ["exuberant", "buoyant", "vivacious", "jubilant"], antonyms: ["subdued", "melancholy", "lethargic"], mnemonic: "Bubbling over (bullire) with excitement!", category: "Character" },
+      { word: "equanimity", phonetic: "ek-wuh-NIM-ih-tee", pos: "noun", tier: 5, definition: "Mental calmness, composure, and evenness of temper, especially in a difficult situation.", nuance: "Stoic grace under pressure.", example: "She faced the sudden schedule change with remarkable equanimity.", root: "equ- (equal) + anim (mind/spirit)", rootKey: "anim", siblings: ["magnanimous", "unanimous", "animosity"], synonyms: ["composure", "serenity", "poise", "aplomb"], antonyms: ["agitation", "panic", "volatility"], mnemonic: "Equal (equ) + mind (anim) = a balanced, steady mind.", category: "Psychology" },
+      { word: "erstwhile", phonetic: "URST-hwyl", pos: "adjective", tier: 5, definition: "Former; belonging to an earlier time.", nuance: "Literary, crisp alternative to 'former'.", example: "The erstwhile rivals collaborated seamlessly on the charity gala.", root: "erst (first/formerly) + while (time)", rootKey: "erst", siblings: [], synonyms: ["former", "previous", "quondam", "bygone"], antonyms: ["current", "present"], mnemonic: "From an earlier 'while' ago.", category: "History" },
+      { word: "garrulous", phonetic: "GAIR-uh-lus", pos: "adjective", tier: 5, definition: "Excessively talkative, especially on trivial matters.", nuance: "Slightly more exasperated than 'loquacious'.", example: "The garrulous neighbor delayed our departure with twenty minutes of lawn updates.", root: "garrire (chatter)", rootKey: "gar", siblings: ["garrulity"], synonyms: ["loquacious", "verbose", "chatty", "voluble"], antonyms: ["taciturn", "reticent", "laconic"], mnemonic: "Garrulous goes on and on with endless gab.", category: "Character" },
+      { word: "harangue", phonetic: "huh-RANG", pos: "noun/verb", tier: 5, definition: "A lengthy and aggressive speech; to lecture someone aggressively.", nuance: "Loud, scolding, and one-sided.", example: "Nobody enjoyed being subjected to a forty-minute harangue about parking.", root: "Old French harangue (public speech)", rootKey: "har", siblings: [], synonyms: ["tirade", "diatribe", "rant", "screed"], antonyms: ["praise", "eulogy", "commendation"], mnemonic: "Being 'harassed' with an angry speech.", category: "Rhetoric" },
+      { word: "ineffable", phonetic: "in-EF-uh-bul", pos: "adjective", tier: 5, definition: "Too great or extreme to be expressed or described in words.", nuance: "Usually positive, awe-inspiring wonder.", example: "From the rim of the canyon, the dawn light brought an ineffable calm.", root: "in- (not) + ex- (out) + fari (speak)", rootKey: "fa", siblings: ["fable", "affable", "infamous"], synonyms: ["indescribable", "inexpressible", "unspeakable"], antonyms: ["expressible", "definable"], mnemonic: "Literally 'un-speakable' because words fail to capture it.", category: "Literature" },
+      { word: "invective", phonetic: "in-VEK-tiv", pos: "noun", tier: 5, definition: "Insulting, abusive, or highly critical language.", nuance: "Stronger than criticism; sharp verbal attack.", example: "The debate descended into personal invective rather than policy.", root: "in- (into) + vehere (carry)", rootKey: "vec", siblings: ["vehicle", "convey"], synonyms: ["abuse", "diatribe", "vituperation", "scorn"], antonyms: ["praise", "flattery", "acclaim"], mnemonic: "Verbal poison carried straight into a debate.", category: "Rhetoric" },
+      { word: "lacuna", phonetic: "luh-KOO-nuh", pos: "noun", tier: 5, definition: "An unfilled space or interval; a gap in a manuscript, record, or argument.", nuance: "Elevated academic word for a missing piece.", example: "The missing diary leaves a frustrating lacuna in the biography.", root: "lacus (lake/hollow/gap)", rootKey: "lac", siblings: ["lacunae"], synonyms: ["gap", "void", "omission", "hiatus"], antonyms: ["continuity", "completeness"], mnemonic: "A hollow 'lake' or gap in the middle of a record.", category: "History" },
+      { word: "mendacious", phonetic: "men-DAY-shus", pos: "adjective", tier: 5, definition: "Not telling the truth; lying.", nuance: "More formal than 'dishonest'.", example: "The court dismissed the witness after exposing several mendacious claims.", root: "mendax (lying)", rootKey: "mend", siblings: ["mendacity"], synonyms: ["dishonest", "deceitful", "untruthful", "duplicitous"], antonyms: ["truthful", "veracious", "honest"], mnemonic: "Men who lie need to 'mend' the truth.", category: "Law" },
+      { word: "nascent", phonetic: "NAY-sunt", pos: "adjective", tier: 5, definition: "Just coming into existence and beginning to display signs of future potential.", nuance: "Captures fresh early-stage energy.", example: "Clean hydrogen remains a nascent industry with huge upside.", root: "nasc (be born)", rootKey: "nasc", siblings: ["renaissance", "innate", "natal"], synonyms: ["emerging", "budding", "fledgling", "incipient"], antonyms: ["mature", "declining", "established"], mnemonic: "'Nasc' = born — just being born!", category: "Science" },
+      { word: "obsequious", phonetic: "ub-SEE-kwee-us", pos: "adjective", tier: 5, definition: "Obedient or attentive to an excessive or servile degree.", nuance: "Strongly negative: flattering someone for favor.", example: "The novel satirizes obsequious courtiers eager to echo the king.", root: "ob- (toward) + sequ (follow)", rootKey: "sequ", siblings: ["sequence", "consequence", "subsequent"], synonyms: ["sycophantic", "servile", "fawning", "subservient"], antonyms: ["defiant", "assertive", "independent"], mnemonic: "Following (sequ) someone around blindly just to please them.", category: "Character" },
+      { word: "panacea", phonetic: "pan-uh-SEE-uh", pos: "noun", tier: 5, definition: "A solution or remedy for all difficulties or diseases.", nuance: "Almost always used skeptically ('There is no panacea').", example: "Technology is a powerful tool, not a panacea for every classroom challenge.", root: "pan- (all) + akos (cure)", rootKey: "pan", siblings: ["panorama", "pandemic", "pantheon"], synonyms: ["cure-all", "elixir", "nostrum"], antonyms: ["poison", "bane"], mnemonic: "'Pan' (all) + 'acea' (cure) = a mythical cure-all.", category: "Science" },
+      { word: "perspicacious", phonetic: "pur-spih-KAY-shus", pos: "adjective", tier: 5, definition: "Having a ready insight into and keen understanding of things.", nuance: "High compliment for sharp perception.", example: "The perspicacious editor spotted the structural flaw on her first read.", root: "per- (through) + spec (look)", rootKey: "spec", siblings: ["conspicuous", "circumspect", "inspect"], synonyms: ["astute", "discerning", "shrewd", "sagacious"], antonyms: ["obtuse", "oblivious", "dense"], mnemonic: "Able to see (spec) right through (per) a complex puzzle.", category: "Character" },
+      { word: "proclivity", phonetic: "proh-KLIV-ih-tee", pos: "noun", tier: 5, definition: "A tendency to choose or do something regularly; a natural inclination.", nuance: "Often paired with 'for' or 'toward'.", example: "From childhood he showed a strong proclivity for dismantling old radios.", root: "pro- (forward) + cliv (slope)", rootKey: "cliv", siblings: ["inclination", "decline", "acclivity"], synonyms: ["penchant", "tendency", "predilection", "propensity"], antonyms: ["aversion", "antipathy", "disinclination"], mnemonic: "Sloping (cliv) naturally toward a habit.", category: "Psychology" },
+      { word: "quixotic", phonetic: "kwik-SOT-ik", pos: "adjective", tier: 5, definition: "Exceedingly idealistic; unrealistic and impractical.", nuance: "Named after Don Quixote tilting at windmills.", example: "Building an ice castle in July sounded charmingly quixotic.", root: "Don Quixote (Cervantes)", rootKey: "quix", siblings: ["quixotically"], synonyms: ["idealistic", "impractical", "utopian", "romantic"], antonyms: ["pragmatic", "realistic", "sensible"], mnemonic: "Just like Don Quixote fighting windmills!", category: "Literature" },
+      { word: "sagacious", phonetic: "suh-GAY-shus", pos: "adjective", tier: 5, definition: "Having or showing keen mental discernment and sound practical judgment.", nuance: "Implies wise, seasoned insight.", example: "Her sagacious advice saved the startup from expanding too rapidly.", root: "sagax (wise/keen-scented)", rootKey: "sag", siblings: ["sage", "sagacity"], synonyms: ["wise", "astute", "perspicacious", "judicious"], antonyms: ["foolish", "naive", "shortsighted"], mnemonic: "Like a wise 'sage' with sharp judgment.", category: "Character" },
+      { word: "soporific", phonetic: "sop-uh-RIF-ik", pos: "adjective/noun", tier: 5, definition: "Tending to induce drowsiness or sleep.", nuance: "Witty critique for boring lectures.", example: "The warm room and droning slide deck had a soporific effect.", root: "sopor (deep sleep) + fac (make)", rootKey: "sop", siblings: ["soporous"], synonyms: ["sleep-inducing", "sedative", "drowsy", "boring"], antonyms: ["stimulating", "invigorating", "riveting"], mnemonic: "Sounds like 'so-pour-a-nap'!", category: "Literature" },
+      { word: "sycophant", phonetic: "SIK-uh-funt", pos: "noun", tier: 5, definition: "A person who acts obsequiously toward someone important in order to gain advantage.", nuance: "Sharp noun for a flatterer or yes-person.", example: "True leaders surround themselves with candid advisors, not sycophants.", root: "sykon (fig) + phainein (show)", rootKey: "syc", siblings: ["sycophantic"], synonyms: ["flatterer", "toady", "fawner", "yes-man"], antonyms: ["critic", "rebel", "iconoclast"], mnemonic: "Someone who sucks up to power for favors.", category: "Character" },
+      { word: "veracity", phonetic: "vuh-RAS-ih-tee", pos: "noun", tier: 5, definition: "Conformity to facts; accuracy and habitual truthfulness.", nuance: "High-register word for truth and trustworthiness.", example: "Fact-checkers spent all afternoon verifying the veracity of the leaked memo.", root: "ver (truth)", rootKey: "ver", siblings: ["verify", "verdict", "verisimilitude"], synonyms: ["truthfulness", "accuracy", "honesty", "probity"], antonyms: ["mendacity", "deceit", "falsity"], mnemonic: "'Ver' means truth — verify veracity!", category: "Law" }
+    ];
+
+    // 18+ High-Yield Greek & Latin Roots for Root Explorer
+    const ROOTS_CATALOG = [
+      { key: "bene", root: "bene", origin: "Latin", meaning: "good, well", examples: ["beneficial", "benevolent", "benefactor", "benediction"] },
+      { key: "mal", root: "mal", origin: "Latin", meaning: "bad, evil", examples: ["malevolent", "malicious", "malady", "malign"] },
+      { key: "cred", root: "cred", origin: "Latin", meaning: "believe, trust", examples: ["credible", "incredulous", "credulous", "creed"] },
+      { key: "scrib", root: "scrib / script", origin: "Latin", meaning: "write", examples: ["inscribe", "manuscript", "proscribe", "circumscribe"] },
+      { key: "luc", root: "luc / lum", origin: "Latin", meaning: "light, shine", examples: ["lucid", "pellucid", "elucidate", "luminous"] },
+      { key: "chron", root: "chron / tempor", origin: "Greek / Latin", meaning: "time", examples: ["chronicle", "anachronism", "contemporary", "synchronize"] },
+      { key: "path", root: "path / pass", origin: "Greek / Latin", meaning: "feeling, suffering", examples: ["empathy", "compassion", "apathy", "antipathy"] },
+      { key: "ver", root: "ver", origin: "Latin", meaning: "truth", examples: ["veracity", "verisimilitude", "verify", "verdict"] },
+      { key: "voc", root: "voc / vok", origin: "Latin", meaning: "voice, call", examples: ["equivocal", "advocate", "provoke", "vocal"] },
+      { key: "morph", root: "morph", origin: "Greek", meaning: "shape, form", examples: ["metamorphosis", "amorphous", "polymorphic"] },
+      { key: "rupt", root: "rupt", origin: "Latin", meaning: "break, burst", examples: ["abrupt", "corrupt", "disrupt", "bankrupt"] },
+      { key: "greg", root: "greg", origin: "Latin", meaning: "flock, herd, group", examples: ["gregarious", "congregate", "egregious", "segregate"] },
+      { key: "spec", root: "spec / spect", origin: "Latin", meaning: "look, see", examples: ["circumspect", "perspicacious", "specious", "evident"] },
+      { key: "dict", root: "dict", origin: "Latin", meaning: "say, speak", examples: ["contradict", "dictate", "indict", "verdict"] },
+      { key: "loqu", root: "loqu / loc", origin: "Latin", meaning: "speak, talk", examples: ["eloquent", "loquacious", "soliloquy", "colloquial"] },
+      { key: "tac", root: "tac / tic", origin: "Latin", meaning: "be silent", examples: ["taciturn", "reticent", "tacit"] },
+      { key: "vac", root: "vac", origin: "Latin", meaning: "empty, sway", examples: ["vacillate", "vacuous", "evacuate", "vacate"] },
+      { key: "nov", root: "nov", origin: "Latin", meaning: "new", examples: ["innovate", "novice", "novelty", "renovate"] }
+    ];
+
+    // ==========================================
+    // 3. STATE MANAGEMENT & LOCALSTORAGE
+    // ==========================================
+    const STORAGE_KEY = 'lexibloom_state_v1';
+
+    const DEFAULT_STATE = {
+      theme: 'light',
+      calibrated: false,
+      streak: 0,
+      lastPracticeDate: null,
+      xp: 0,
+      prefs: {
+        dailyGoal: 10,
+        targetTier: 2,
+        strongMemory: true,
+        hideTimers: false,
+        requireFullSpelling: false,
+        disableIKT: false,
+        extendedTime: false,
+        autoFetchLive: false,
+      },
+      // Custom/Live API words added to user's personal deck
+      extraWords: [],
+      // SM-2 progress keyed by lowercase word
+      progress: {},
+      // Daily logs keyed by YYYY-MM-DD: { minutes, reviewed, learned, correct, wrong }
+      logs: {},
+      // Cache for API lookups
+      apiCache: {}
+    };
+
+    let state = loadState();
+    let apiStatus = 'checking'; // 'online' | 'offline' | 'checking'
+    let activeTab = 'dashboard';
+    let exploreTab = 'finder';
+    let sessionTimerId = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        const parsed = JSON.parse(raw);
+        return {
+          ...structuredClone(DEFAULT_STATE),
+          ...parsed,
+          prefs: { ...DEFAULT_STATE.prefs, ...(parsed.prefs || {}) },
+          progress: parsed.progress || {},
+          logs: parsed.logs || {},
+          extraWords: Array.isArray(parsed.extraWords) ? parsed.extraWords : [],
+          apiCache: parsed.apiCache || {}
+        };
+      } catch (e) {
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn('localStorage save warning:', e);
+      }
+    }
+
+    function getAllWords() {
+      const map = new Map();
+      for (const w of BUILTIN_WORDS) {
+        map.set(w.word.toLowerCase(), { ...w, source: 'builtin' });
+      }
+      for (const w of state.extraWords) {
+        if (w && w.word) {
+          map.set(w.word.toLowerCase(), { ...w, source: w.source || 'custom' });
+        }
+      }
+      return Array.from(map.values());
+    }
+
+    function getWordByName(name) {
+      const key = String(name || '').toLowerCase();
+      return getAllWords().find(w => w.word.toLowerCase() === key) || null;
+    }
+
+    function getWordProgress(word) {
+      const key = word.toLowerCase();
+      if (!state.progress[key]) {
+        state.progress[key] = {
+          status: 'new', // 'new' | 'learning' | 'review' | 'mastered' | 'ikt'
+          easeFactor: 2.5,
+          intervalDays: 0,
+          repetitions: 0,
+          nextReview: 0,
+          correctCount: 0,
+          wrongCount: 0,
+          lastSeen: 0,
+          lastModes: []
+        };
+      }
+      return state.progress[key];
+    }
+
+    function getTodayLog() {
+      const k = todayKey();
+      if (!state.logs[k]) {
+        state.logs[k] = { minutes: 0, reviewed: 0, learned: 0, correct: 0, wrong: 0 };
+      }
+      return state.logs[k];
+    }
+
+    function recordActivity({ minutes = 0, reviewed = 0, learned = 0, correct = 0, wrong = 0 }) {
+      const log = getTodayLog();
+      log.minutes += minutes;
+      log.reviewed += reviewed;
+      log.learned += learned;
+      log.correct += correct;
+      log.wrong += wrong;
+
+      const tk = todayKey();
+      if (state.lastPracticeDate !== tk && (reviewed > 0 || learned > 0 || minutes > 0)) {
+        const yesterday = new Date();
+        yesterday.setDate(yesterday.getDate() - 1);
+        const yk = `${yesterday.getFullYear()}-${String(yesterday.getMonth() + 1).padStart(2, '0')}-${String(yesterday.getDate()).padStart(2, '0')}`;
+        if (state.lastPracticeDate === yk) {
+          state.streak += 1;
+        } else {
+          state.streak = 1;
+        }
+        state.lastPracticeDate = tk;
+      }
+      saveState();
+      updateHeaderBadges();
+    }
+
+    // SM-2 Inspired Algorithm
+    function updateSM2(word, isCorrect, mode = null) {
+      const p = getWordProgress(word);
+      const now = Date.now();
+      p.lastSeen = now;
+      if (mode) {
+        p.lastModes = [...(p.lastModes || []).slice(-3), mode];
+      }
+
+      if (isCorrect) {
+        p.correctCount += 1;
+        p.repetitions += 1;
+        state.xp += 10;
+
+        if (p.repetitions === 1) {
+          p.intervalDays = 1;
+        } else if (p.repetitions === 2) {
+          p.intervalDays = 3;
+        } else {
+          p.intervalDays = Math.round(p.intervalDays * p.easeFactor);
+        }
+        p.easeFactor = Math.min(3.0, Math.max(1.3, +(p.easeFactor + 0.1).toFixed(2)));
+        p.nextReview = now + p.intervalDays * 86400000;
+
+        if (p.intervalDays >= 14 && p.repetitions >= 3) {
+          p.status = 'mastered';
+        } else if (p.repetitions >= 2) {
+          p.status = 'review';
+        } else {
+          p.status = 'learning';
+        }
+        recordActivity({ reviewed: 1, correct: 1 });
+      } else {
+        p.wrongCount += 1;
+        p.repetitions = 0;
+        p.intervalDays = 0;
+        p.easeFactor = Math.max(1.3, +(p.easeFactor - 0.2).toFixed(2));
+        p.nextReview = now + 10 * 60 * 1000; // Re-due shortly
+        p.status = 'learning';
+        recordActivity({ reviewed: 1, wrong: 1 });
+      }
+
+      saveState();
+      return p;
+    }
+
+    // ==========================================
+    // 4. LIVE 550K+ API HELPERS (Datamuse + Free Dictionary API)
+    // ==========================================
+    async function fetchWithTimeout(url, timeoutMs = 5000) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const res = await fetch(url, { signal: controller.signal });
+        clearTimeout(timer);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return await res.json();
+      } catch (e) {
+        clearTimeout(timer);
+        throw e;
+      }
+    }
+
+    async function checkApiHealth() {
+      apiStatus = 'checking';
+      updateApiPill();
+      try {
+        await fetchWithTimeout('https://api.datamuse.com/words?sp=lexicon&max=1', 4000);
+        apiStatus = 'online';
+      } catch (e) {
+        apiStatus = 'offline';
+      }
+      updateApiPill();
+    }
+
+    function updateApiPill() {
+      const dot = document.getElementById('api-status-dot');
+      const txt = document.getElementById('api-status-text');
+      if (!dot || !txt) return;
+      if (apiStatus === 'online') {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+        txt.textContent = 'Live 550K+ API Connected';
+      } else if (apiStatus === 'offline') {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-500';
+        txt.textContent = `Offline Bank (${getAllWords().length} words)`;
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-500 animate-pulse';
+        txt.textContent = 'Checking 550K+ API…';
+      }
+    }
+
+    async function lookupWordLive(rawWord) {
+      const word = String(rawWord || '').trim().toLowerCase();
+      if (!word) return null;
+
+      // Return cache if fresh
+      if (state.apiCache[word] && (Date.now() - state.apiCache[word].ts < 7 * 86400000)) {
+        return state.apiCache[word].data;
+      }
+
+      const [dictRes, dmSynRes, dmAntRes] = await Promise.allSettled([
+        fetchWithTimeout(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(word)}`, 5000),
+        fetchWithTimeout(`https://api.datamuse.com/words?rel_syn=${encodeURIComponent(word)}&max=6`, 5000),
+        fetchWithTimeout(`https://api.datamuse.com/words?rel_ant=${encodeURIComponent(word)}&max=4`, 5000)
+      ]);
+
+      let def = '';
+      let example = '';
+      let pos = 'word';
+      let phonetic = '';
+      let audioUrl = null;
+      const synonyms = new Set();
+      const antonyms = new Set();
+
+      if (dictRes.status === 'fulfilled' && Array.isArray(dictRes.value) && dictRes.value[0]) {
+        const entry = dictRes.value[0];
+        phonetic = entry.phonetic || (entry.phonetics?.find(p => p.text)?.text || '');
+        audioUrl = entry.phonetics?.find(p => p.audio && p.audio.length > 0)?.audio || null;
+        if (entry.meanings && entry.meanings.length > 0) {
+          const m = entry.meanings[0];
+          pos = m.partOfSpeech || 'word';
+          const d0 = m.definitions?.[0];
+          def = d0?.definition || '';
+          example = d0?.example || '';
+          (m.synonyms || []).slice(0, 4).forEach(s => synonyms.add(s));
+          (m.antonyms || []).slice(0, 3).forEach(a => antonyms.add(a));
+          (d0?.synonyms || []).slice(0, 4).forEach(s => synonyms.add(s));
+          (d0?.antonyms || []).slice(0, 3).forEach(a => antonyms.add(a));
+        }
+      }
+
+      if (dmSynRes.status === 'fulfilled' && Array.isArray(dmSynRes.value)) {
+        dmSynRes.value.forEach(item => { if (item.word) synonyms.add(item.word); });
+      }
+      if (dmAntRes.status === 'fulfilled' && Array.isArray(dmAntRes.value)) {
+        dmAntRes.value.forEach(item => { if (item.word) antonyms.add(item.word); });
+      }
+
+      if (!def) return null;
+
+      apiStatus = 'online';
+      updateApiPill();
+
+      const result = {
+        word,
+        phonetic: phonetic || word,
+        pos,
+        tier: state.prefs.targetTier || 3,
+        definition: def,
+        nuance: 'Pulled live from the 550K+ English dictionary pool.',
+        example: example || `The speaker used the word "${word}" with precision during the discussion.`,
+        root: 'Live API lookup',
+        rootKey: '',
+        siblings: [],
+        synonyms: Array.from(synonyms).slice(0, 4),
+        antonyms: Array.from(antonyms).slice(0, 3),
+        mnemonic: `Link "${word}" to one of its close synonyms: ${Array.from(synonyms).slice(0, 2).join(', ') || 'context'}.`,
+        category: 'Live 550K+',
+        audioUrl,
+        source: 'live'
+      };
+
+      state.apiCache[word] = { ts: Date.now(), data: result };
+      saveState();
+      return result;
+    }
+
+    async function fetchLivePoolBatch(topic = 'science', difficulty = 'advanced', limit = 6) {
+      const dmUrl = `https://api.datamuse.com/words?ml=${encodeURIComponent(topic)}&md=dpf&max=30`;
+      const list = await fetchWithTimeout(dmUrl, 5000);
+      if (!Array.isArray(list)) return [];
+
+      // Filter by corpus frequency range
+      const freqRanges = {
+        common: [10, 5000],
+        intermediate: [2, 15],
+        advanced: [0.3, 4],
+        scholarly: [0.01, 0.8]
+      };
+      const [minF, maxF] = freqRanges[difficulty] || freqRanges.advanced;
+      const existing = new Set(getAllWords().map(w => w.word.toLowerCase()));
+
+      let candidates = list.filter(item => {
+        if (!item.word || item.word.includes(' ') || item.word.length < 5) return false;
+        if (existing.has(item.word.toLowerCase())) return false;
+        const fTag = (item.tags || []).find(t => t.startsWith('f:'));
+        if (!fTag) return true;
+        const freq = parseFloat(fTag.slice(2));
+        return freq >= minF && freq <= maxF;
+      });
+
+      if (candidates.length < limit) {
+        candidates = list.filter(i => i.word && !i.word.includes(' ') && i.word.length >= 5 && !existing.has(i.word.toLowerCase()));
+      }
+
+      const selected = shuffle(candidates).slice(0, limit);
+      const enriched = [];
+
+      for (const item of selected) {
+        let defObj = null;
+        try {
+          defObj = await lookupWordLive(item.word);
+        } catch (e) {}
+        if (!defObj && item.defs && item.defs.length > 0) {
+          const [rawPos, rawDef] = item.defs[0].split('\t');
+          defObj = {
+            word: item.word,
+            phonetic: item.word,
+            pos: rawPos === 'n' ? 'noun' : rawPos === 'v' ? 'verb' : rawPos === 'adj' ? 'adjective' : 'word',
+            tier: difficulty === 'common' ? 1 : difficulty === 'intermediate' ? 2 : difficulty === 'advanced' ? 4 : 5,
+            definition: rawDef || item.defs[0],
+            nuance: `Discovered in the ${topic} topic pool.`,
+            example: `In ${topic}, the term "${item.word}" carries a precise meaning.`,
+            root: 'Datamuse 550K+',
+            rootKey: '',
+            siblings: [],
+            synonyms: [],
+            antonyms: [],
+            mnemonic: `Connect "${item.word}" to the topic "${topic}".`,
+            category: topic.charAt(0).toUpperCase() + topic.slice(1),
+            source: 'live'
+          };
+        }
+        if (defObj) {
+          defObj.tier = difficulty === 'common' ? 1 : difficulty === 'intermediate' ? 2 : difficulty === 'advanced' ? 4 : 5;
+          defObj.category = topic.charAt(0).toUpperCase() + topic.slice(1);
+          enriched.push(defObj);
+        }
+      }
+      return enriched;
+    }
+
+    function addWordToVault(wordObj, silent = false) {
+      if (!wordObj || !wordObj.word) return false;
+      const existing = getWordByName(wordObj.word);
+      if (existing) {
+        if (!silent) showToast(`"${wordObj.word}" is already in your Word Vault.`, 'info');
+        return false;
+      }
+      state.extraWords.push(wordObj);
+      getWordProgress(wordObj.word); // initializes progress
+      saveState();
+      updateApiPill();
+      if (!silent) showToast(`Added "${wordObj.word}" to your training pool!`, 'success');
+      return true;
+    }
+
+    // ==========================================
+    // 5. NAVIGATION & THEME
+    // ==========================================
+    const NAV_ITEMS = [
+      { id: 'dashboard', label: 'Dashboard', short: 'Home', icon: `<svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>` },
+      { id: 'train', label: 'Train', short: 'Train', icon: `<svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>` },
+      { id: 'quiz', label: 'Quiz Me', short: 'Quiz', icon: `<svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>` },
+      { id: 'vault', label: 'Word Vault', short: 'Vault', icon: `<svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>` },
+      { id: 'explore', label: 'Explore 550K+', short: '550K+', icon: `<svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>` },
+      { id: 'prefs', label: 'Preferences', short: 'Prefs', icon: `<svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>` },
+    ];
+
+    function applyTheme() {
+      const html = document.documentElement;
+      if (state.theme === 'dark') {
+        html.classList.add('dark');
+      } else {
+        html.classList.remove('dark');
+      }
+      const icon = document.getElementById('theme-icon');
+      const label = document.getElementById('theme-label');
+      const mBtn = document.getElementById('mobile-theme-btn');
+      if (icon) icon.textContent = state.theme === 'dark' ? '☀️' : '🌙';
+      if (label) label.textContent = state.theme === 'dark' ? 'Light Mode' : 'Dark Mode';
+      if (mBtn) mBtn.textContent = state.theme === 'dark' ? '☀️' : '🌙';
+    }
+
+    function toggleTheme() {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      saveState();
+      applyTheme();
+    }
+
+    function updateHeaderBadges() {
+      const tierEl = document.getElementById('sidebar-tier-num');
+      if (tierEl) tierEl.textContent = state.prefs.targetTier;
+      const mStreak = document.getElementById('mobile-streak-pill');
+      if (mStreak) mStreak.textContent = `🔥 ${state.streak}`;
+    }
+
+    function renderNav() {
+      const desktopNav = document.getElementById('desktop-nav');
+      const mobileNav = document.getElementById('mobile-nav');
+
+      desktopNav.innerHTML = NAV_ITEMS.map(item => {
+        const active = activeTab === item.id;
+        return `
+          <button onclick="switchTab('${item.id}')" class="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-semibold transition ${
+            active
+              ? 'bg-teal-700 text-white shadow-sm'
+              : 'text-muted hover:bg-black/5 dark:hover:bg-white/5 hover:text-current'
+          }">
+            ${item.icon}
+            <span>${item.label}</span>
+          </button>
+        `;
+      }).join('');
+
+      mobileNav.innerHTML = NAV_ITEMS.map(item => {
+        const active = activeTab === item.id;
+        return `
+          <button onclick="switchTab('${item.id}')" class="flex flex-col items-center justify-center py-1 rounded-xl text-[10px] font-semibold transition ${
+            active ? 'text-teal-700 dark:text-teal-400' : 'text-muted'
+          }">
+            ${item.icon}
+            <span class="mt-0.5">${item.short}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function cleanupSessionTimers() {
+      if (sessionTimerId) {
+        clearInterval(sessionTimerId);
+        sessionTimerId = null;
+      }
+    }
+
+    function switchTab(tab) {
+      cleanupSessionTimers();
+      activeTab = tab;
+      renderNav();
+      renderView();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderView() {
+      const main = document.getElementById('main-content');
+      if (!main) return;
+      if (activeTab === 'dashboard') renderDashboard(main);
+      else if (activeTab === 'train') renderTrainView(main);
+      else if (activeTab === 'quiz') renderQuizView(main);
+      else if (activeTab === 'vault') renderVaultView(main);
+      else if (activeTab === 'explore') renderExploreView(main);
+      else if (activeTab === 'prefs') renderPrefsView(main);
+    }
+
+    // ==========================================
+    // 6. ADAPTIVE PLACEMENT CALIBRATION MODAL
+    // ==========================================
+    function openCalibrationModal() {
+      let step = 0;
+      let currentTier = 2;
+      const asked = new Set();
+      let correctTotal = 0;
+      const maxSteps = 8;
+
+      function nextQuestion() {
+        if (step >= maxSteps) {
+          state.calibrated = true;
+          state.prefs.targetTier = currentTier;
+          saveState();
+          updateHeaderBadges();
+          openModal(`
+            <div class="p-6 text-center space-y-4">
+              <div class="w-16 h-16 mx-auto rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-3xl">🎯</div>
+              <h3 class="font-serif text-2xl font-bold">Calibration Complete!</h3>
+              <p class="text-sm text-muted">You answered <strong>${correctTotal}/${maxSteps}</strong> correctly. LexiBloom has set your starting level to:</p>
+              <div class="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-teal-700/10 text-teal-700 dark:text-teal-300 font-bold text-lg">
+                Tier ${currentTier} — ${tierLabel(currentTier)}
+              </div>
+              <p class="text-xs text-muted">You can always adjust your tier manually in Preferences.</p>
+              <div class="flex justify-center gap-3 pt-2">
+                <button onclick="closeModal(); switchTab('train');" class="px-5 py-2.5 rounded-xl bg-teal-700 text-white text-sm font-semibold hover:bg-teal-800 transition">Start Training</button>
+                <button onclick="closeModal(); renderView();" class="px-5 py-2.5 rounded-xl surface-subtle text-sm font-semibold">Back to Dashboard</button>
+              </div>
+            </div>
+          `, 'max-w-md');
+          return;
+        }
+
+        const pool = BUILTIN_WORDS.filter(w => w.tier === currentTier && !asked.has(w.word));
+        const target = shuffle(pool)[0] || BUILTIN_WORDS.find(w => !asked.has(w.word));
+        asked.add(target.word);
+
+        const distractors = shuffle(BUILTIN_WORDS.filter(w => w.word !== target.word)).slice(0, 3);
+        const options = shuffle([target, ...distractors]);
+
+        openModal(`
+          <div class="p-6 space-y-5">
+            <div class="flex items-center justify-between">
+              <span class="px-3 py-1 rounded-full bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 text-xs font-bold">Adaptive Placement • Q${step + 1}/${maxSteps}</span>
+              <span class="text-xs font-semibold text-muted">Testing Tier ${currentTier}</span>
+            </div>
+            <div class="w-full h-1.5 rounded-full surface-subtle overflow-hidden">
+              <div class="h-full bg-teal-700 transition-all" style="width:${((step) / maxSteps) * 100}%"></div>
+            </div>
+            <div class="text-center py-2">
+              <p class="text-xs uppercase tracking-wider font-semibold text-muted mb-1">Choose the best definition for</p>
+              <h2 class="font-serif text-3xl sm:text-4xl font-bold">${escapeHtml(target.word)}</h2>
+              <p class="text-xs text-muted mt-1 italic">${escapeHtml(target.pos)} • ${escapeHtml(target.phonetic)}</p>
+            </div>
+            <div class="space-y-2.5" id="cal-options">
+              ${options.map((opt, idx) => `
+                <button data-word="${escapeHtml(opt.word)}" class="cal-opt w-full text-left px-4 py-3 rounded-xl surface-subtle hover:border-teal-600 transition text-sm leading-snug">
+                  <span class="font-bold mr-2 text-teal-700 dark:text-teal-400">${idx + 1}.</span>${escapeHtml(opt.definition)}
+                </button>
+              `).join('')}
+            </div>
+            <div class="flex justify-end">
+              <button onclick="closeModal()" class="text-xs font-semibold text-muted hover:text-current">Skip for now</button>
+            </div>
+          </div>
+        `, 'max-w-lg');
+
+        document.querySelectorAll('.cal-opt').forEach(btn => {
+          btn.onclick = () => {
+            const picked = btn.getAttribute('data-word');
+            const isCorrect = picked === target.word;
+            if (isCorrect) {
+              correctTotal++;
+              currentTier = Math.min(5, currentTier + 1);
+            } else {
+              currentTier = Math.max(1, currentTier - 1);
+            }
+            step++;
+            nextQuestion();
+          };
+        });
+      }
+
+      nextQuestion();
+    }
+
+    function tierLabel(t) {
+      return {
+        1: 'Foundations',
+        2: 'Core Prep',
+        3: 'SAT Core',
+        4: 'AP Rhetoric',
+        5: 'Scholarly / GRE'
+      }[t] || 'Core Prep';
+    }
+
+    // ==========================================
+    // 7. DASHBOARD VIEW
+    // ==========================================
+    function renderDashboard(container) {
+      const allWords = getAllWords();
+      const todayLog = getTodayLog();
+      const goal = state.prefs.dailyGoal || 10;
+      const minsToday = +(todayLog.minutes || 0).toFixed(1);
+      const pct = Math.min(100, Math.round((minsToday / goal) * 100));
+
+      const masteredCount = allWords.filter(w => getWordProgress(w.word).status === 'mastered').length;
+      const quizzableCount = allWords.filter(w => ['learning', 'review', 'mastered', 'ikt'].includes(getWordProgress(w.word).status)).length;
+      const dueCount = allWords.filter(w => {
+        const p = getWordProgress(w.word);
+        return (p.status === 'learning' || p.status === 'review') && p.nextReview <= Date.now();
+      }).length;
+
+      // Weakest words
+      const weakWords = allWords
+        .map(w => ({ word: w, p: getWordProgress(w.word) }))
+        .filter(x => x.p.wrongCount > 0)
+        .sort((a, b) => (b.p.wrongCount - b.p.correctCount * 0.3) - (a.p.wrongCount - a.p.correctCount * 0.3))
+        .slice(0, 5);
+
+      // 14-day chart data
+      const days = [];
+      let maxMins = goal;
+      for (let i = 13; i >= 0; i--) {
+        const d = new Date();
+        d.setDate(d.getDate() - i);
+        const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        const label = d.toLocaleDateString('en-US', { weekday: 'narrow' });
+        const m = +(state.logs[k]?.minutes || 0).toFixed(1);
+        if (m > maxMins) maxMins = m;
+        days.push({ k, label, m, isToday: i === 0 });
+      }
+
+      const ringCirc = 2 * Math.PI * 44;
+      const ringOffset = ringCirc - (pct / 100) * ringCirc;
+
+      container.innerHTML = `
+        <div class="space-y-6 fade-in">
+          <!-- Hero Header -->
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h2 class="font-serif text-3xl sm:text-4xl font-bold tracking-tight">Welcome back to LexiBloom</h2>
+              <p class="text-sm text-muted mt-1">Daily adaptive practice • Tier ${state.prefs.targetTier} (${tierLabel(state.prefs.targetTier)}) • ${allWords.length} words in vault</p>
+            </div>
+            <div class="flex items-center gap-2.5">
+              <span class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500/15 text-amber-700 dark:text-amber-300 text-sm font-bold">
+                🔥 ${state.streak} day streak
+              </span>
+              <span class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-teal-700/10 text-teal-700 dark:text-teal-300 text-sm font-bold">
+                ✨ ${state.xp} XP
+              </span>
+            </div>
+          </div>
+
+          ${!state.calibrated ? `
+            <div class="surface-card rounded-2xl p-5 border-l-4 border-l-indigo-600 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h3 class="font-bold text-base">Find your exact starting tier in 60 seconds</h3>
+                <p class="text-sm text-muted mt-0.5">Take a quick 8-question adaptive calibration so every new word matches your level.</p>
+              </div>
+              <button onclick="openCalibrationModal()" class="shrink-0 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition">
+                Take Calibration →
+              </button>
+            </div>
+          ` : ''}
+
+          <!-- Top Grid: Daily Ring + CTA + KPIs -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            <!-- Daily Progress Ring Card -->
+            <div class="surface-card rounded-2xl p-6 flex items-center gap-5">
+              <div class="relative w-24 h-24 shrink-0">
+                <svg class="w-24 h-24 -rotate-90" viewBox="0 0 100 100">
+                  <circle cx="50" cy="50" r="44" fill="none" stroke="currentColor" stroke-width="8" class="text-slate-200 dark:text-slate-700"></circle>
+                  <circle cx="50" cy="50" r="44" fill="none" stroke="#0F766E" stroke-width="8" stroke-linecap="round"
+                    stroke-dasharray="${ringCirc}" stroke-dashoffset="${ringOffset}" class="ring-transition"></circle>
+                </svg>
+                <div class="absolute inset-0 flex flex-col items-center justify-center">
+                  <span class="text-lg font-extrabold leading-none">${pct}%</span>
+                  <span class="text-[10px] text-muted font-medium mt-0.5">goal</span>
+                </div>
+              </div>
+              <div class="space-y-1.5">
+                <p class="text-xs font-bold uppercase tracking-wider text-muted">Today's Practice</p>
+                <p class="text-2xl font-extrabold">${minsToday} <span class="text-sm font-medium text-muted">/ ${goal} min</span></p>
+                <p class="text-xs text-muted">${todayLog.reviewed} reviews • ${todayLog.learned} new words</p>
+              </div>
+            </div>
+
+            <!-- Primary CTA Card -->
+            <div class="lg:col-span-2 rounded-2xl p-6 bg-gradient-to-br from-teal-700 via-teal-800 to-slate-900 text-white shadow-lg flex flex-col justify-between gap-4">
+              <div>
+                <span class="inline-block px-2.5 py-1 rounded-full bg-white/15 text-[11px] font-bold tracking-wide uppercase">Membean-Style Adaptive Session</span>
+                <h3 class="font-serif text-2xl sm:text-3xl font-bold mt-2">Ready for today's words?</h3>
+                <p class="text-sm text-teal-100/90 mt-1">8 rotating question modes with SM-2 spaced repetition, root breakdowns, audio pronunciation, and smart review scheduling.</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-3">
+                <button onclick="switchTab('train')" class="px-6 py-3 rounded-xl bg-white text-teal-900 font-bold text-sm hover:bg-teal-50 transition shadow-sm">
+                  Start Daily Training →
+                </button>
+                <button onclick="openCalibrationModal()" class="px-4 py-3 rounded-xl bg-white/15 hover:bg-white/25 text-white font-semibold text-sm transition">
+                  Recalibrate Level
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- KPI Row -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            <div class="surface-card rounded-2xl p-4">
+              <p class="text-xs font-semibold text-muted">Words Mastered</p>
+              <p class="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-1">${masteredCount}</p>
+            </div>
+            <div class="surface-card rounded-2xl p-4">
+              <p class="text-xs font-semibold text-muted">Quizzable Pool</p>
+              <p class="text-2xl font-extrabold text-teal-700 dark:text-teal-400 mt-1">${quizzableCount}</p>
+            </div>
+            <div class="surface-card rounded-2xl p-4">
+              <p class="text-xs font-semibold text-muted">Due for Review</p>
+              <p class="text-2xl font-extrabold text-amber-600 dark:text-amber-400 mt-1">${dueCount}</p>
+            </div>
+            <div class="surface-card rounded-2xl p-4">
+              <p class="text-xs font-semibold text-muted">Vault Size</p>
+              <p class="text-2xl font-extrabold text-indigo-600 dark:text-indigo-400 mt-1">${allWords.length}</p>
+            </div>
+          </div>
+
+          <!-- Bottom Grid: 14-Day Bar Chart + Weakest Words & Quick Lookup -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            <!-- 14-day Chart -->
+            <div class="lg:col-span-2 surface-card rounded-2xl p-6">
+              <div class="flex items-center justify-between mb-4">
+                <div>
+                  <h3 class="font-bold text-base">14-Day Practice History</h3>
+                  <p class="text-xs text-muted">Minutes trained per day (goal: ${goal} min)</p>
+                </div>
+                <span class="text-xs font-semibold text-teal-700 dark:text-teal-400">${days.reduce((s, d) => s + d.m, 0).toFixed(1)} min total</span>
+              </div>
+              <div class="h-40 flex items-end justify-between gap-1.5 sm:gap-2 pt-4">
+                ${days.map(d => {
+                  const h = maxMins > 0 ? Math.max(d.m > 0 ? 10 : 4, Math.round((d.m / maxMins) * 100)) : 4;
+                  const barColor = d.m >= goal ? 'bg-emerald-500' : d.m > 0 ? 'bg-teal-600' : 'bg-slate-200 dark:bg-slate-700/60';
+                  return `
+                    <div class="flex-1 flex flex-col items-center gap-1.5 group" title="${d.k}: ${d.m} min">
+                      <span class="text-[10px] font-semibold text-muted opacity-0 group-hover:opacity-100 transition">${d.m}</span>
+                      <div class="w-full max-w-[26px] rounded-t-lg ${barColor} transition-all" style="height:${h}%"></div>
+                      <span class="text-[11px] font-semibold ${d.isToday ? 'text-teal-700 dark:text-teal-400' : 'text-muted'}">${d.label}</span>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <!-- Quick Lookup + Weakest Words -->
+            <div class="space-y-5">
+              <div class="surface-card rounded-2xl p-5">
+                <h3 class="font-bold text-sm mb-2">Quick Word Lookup</h3>
+                <form id="dash-lookup-form" class="flex gap-2">
+                  <input id="dash-lookup-input" type="text" placeholder="Any English word…" class="flex-1 px-3 py-2 rounded-xl surface-subtle text-sm focus:outline-none focus:ring-2 focus:ring-teal-600" />
+                  <button type="submit" class="px-3.5 py-2 rounded-xl bg-teal-700 text-white text-sm font-semibold hover:bg-teal-800 transition">Go</button>
+                </form>
+              </div>
+
+              <div class="surface-card rounded-2xl p-5">
+                <h3 class="font-bold text-sm mb-3">Weakest Words</h3>
+                ${weakWords.length === 0 ? `
+                  <p class="text-xs text-muted">No missed words yet. Start a training session to track tricky words here!</p>
+                ` : `
+                  <div class="space-y-2">
+                    ${weakWords.map(({ word, p }) => `
+                      <button onclick="openWordDetailModal('${escapeHtml(word.word)}')" class="w-full flex items-center justify-between px-3 py-2 rounded-xl surface-subtle hover:border-teal-600 transition text-left">
+                        <div>
+                          <span class="font-serif font-bold text-sm">${escapeHtml(word.word)}</span>
+                          <span class="text-[11px] text-muted ml-1.5">Tier ${word.tier}</span>
+                        </div>
+                        <span class="text-xs font-bold text-rose-600 dark:text-rose-400">${p.wrongCount} miss${p.wrongCount > 1 ? 'es' : ''}</span>
+                      </button>
+                    `).join('')}
+                  </div>
+                `}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('dash-lookup-form').onsubmit = async (e) => {
+        e.preventDefault();
+        const q = document.getElementById('dash-lookup-input').value.trim();
+        if (!q) return;
+        exploreTab = 'finder';
+        window._pendingExploreQuery = q;
+        switchTab('explore');
+      };
+    }
+
+    // ==========================================
+    // 8. MULTIMODAL TRAINING SESSION ("TRAIN")
+    // ==========================================
+    let trainState = {
+      queue: [],
+      current: null, // { wordObj, type: 'study' | 'question', mode: string }
+      answered: false,
+      lastResult: null,
+      secondsElapsed: 0,
+      completedCount: 0,
+      correctCount: 0,
+      options: [],
+      clozeInput: '',
+      showHint: false,
+      requeueList: []
+    };
+
+    const QUESTION_MODES = [
+      'def_choice',
+      'rev_def',
+      'cloze',
+      'synonym',
+      'antonym',
+      'context',
+      'root',
+      'audio'
+    ];
+
+    function buildTrainQueue() {
+      const all = getAllWords();
+      const now = Date.now();
+      const tier = state.prefs.targetTier || 2;
+
+      const overdue = all.filter(w => {
+        const p = getWordProgress(w.word);
+        return (p.status === 'learning' || p.status === 'review') && p.nextReview <= now;
+      });
+
+      const weak = all.filter(w => {
+        const p = getWordProgress(w.word);
+        return p.wrongCount > 0 && p.status !== 'ikt' && p.status !== 'mastered';
+      });
+
+      // Unseen words matching target tier first, then adjacent tiers
+      const unseenSame = all.filter(w => getWordProgress(w.word).status === 'new' && w.tier === tier);
+      const unseenNear = all.filter(w => getWordProgress(w.word).status === 'new' && Math.abs(w.tier - tier) === 1);
+      const unseenRest = all.filter(w => getWordProgress(w.word).status === 'new' && Math.abs(w.tier - tier) > 1);
+
+      const queue = [];
+      const seenSet = new Set();
+
+      const pushUnique = (w, type) => {
+        if (!w || seenSet.has(w.word.toLowerCase())) return;
+        seenSet.add(w.word.toLowerCase());
+        queue.push({ wordObj: w, type });
+      };
+
+      // Strong Memory Mode prioritizes more reviews/weak words before new words
+      const reviewTarget = state.prefs.strongMemory ? 6 : 3;
+      shuffle(overdue).slice(0, reviewTarget).forEach(w => pushUnique(w, 'question'));
+      shuffle(weak).slice(0, state.prefs.strongMemory ? 4 : 2).forEach(w => pushUnique(w, 'question'));
+
+      // Interleave new study words
+      const newCandidates = [...shuffle(unseenSame), ...shuffle(unseenNear), ...shuffle(unseenRest)];
+      newCandidates.slice(0, 6).forEach(w => pushUnique(w, 'study'));
+
+      // Fallback if everything is learned
+      if (queue.length < 4) {
+        shuffle(all.filter(w => getWordProgress(w.word).status !== 'ikt')).slice(0, 6).forEach(w => pushUnique(w, 'question'));
+      }
+
+      return queue;
+    }
+
+    function pickModeForWord(wordObj) {
+      const p = getWordProgress(wordObj.word);
+      const last = p.lastModes || [];
+      let available = QUESTION_MODES.slice();
+      if (!wordObj.synonyms || wordObj.synonyms.length === 0) available = available.filter(m => m !== 'synonym');
+      if (!wordObj.antonyms || wordObj.antonyms.length === 0) available = available.filter(m => m !== 'antonym');
+      if (!wordObj.root || wordObj.root.includes('Live API') || wordObj.root.includes('Datamuse')) available = available.filter(m => m !== 'root');
+
+      const fresh = available.filter(m => !last.includes(m));
+      const pool = fresh.length > 0 ? fresh : available;
+      return pool[Math.floor(Math.random() * pool.length)] || 'def_choice';
+    }
+
+    function renderTrainView(container) {
+      if (!trainState.current) {
+        trainState.queue = buildTrainQueue();
+        trainState.completedCount = 0;
+        trainState.correctCount = 0;
+        trainState.secondsElapsed = 0;
+        advanceTrainCard(false);
+      }
+
+      cleanupSessionTimers();
+      sessionTimerId = setInterval(() => {
+        trainState.secondsElapsed += 1;
+        const clockEl = document.getElementById('train-clock');
+        if (clockEl && !state.prefs.hideTimers) {
+          const m = Math.floor(trainState.secondsElapsed / 60);
+          const s = String(trainState.secondsElapsed % 60).padStart(2, '0');
+          clockEl.textContent = `${m}:${s}`;
+        }
+        // Every 30 seconds log 0.5 minutes trained
+        if (trainState.secondsElapsed > 0 && trainState.secondsElapsed % 30 === 0) {
+          recordActivity({ minutes: 0.5 });
+        }
+      }, 1000);
+
+      drawTrainCard(container);
+    }
+
+    function advanceTrainCard(redraw = true) {
+      trainState.answered = false;
+      trainState.lastResult = null;
+      trainState.showHint = false;
+      trainState.clozeInput = '';
+
+      if (trainState.requeueList.length > 0 && Math.random() < 0.45) {
+        const w = trainState.requeueList.shift();
+        trainState.current = { wordObj: w, type: 'question', mode: pickModeForWord(w) };
+      } else if (trainState.queue.length > 0) {
+        const item = trainState.queue.shift();
+        if (item.type === 'study') {
+          trainState.current = { wordObj: item.wordObj, type: 'study', mode: 'study' };
+        } else {
+          trainState.current = { wordObj: item.wordObj, type: 'question', mode: pickModeForWord(item.wordObj) };
+        }
+      } else {
+        trainState.queue = buildTrainQueue();
+        if (trainState.queue.length === 0) {
+          trainState.current = null;
+        } else {
+          const item = trainState.queue.shift();
+          trainState.current = { wordObj: item.wordObj, type: item.type, mode: item.type === 'study' ? 'study' : pickModeForWord(item.wordObj) };
+        }
+      }
+
+      if (trainState.current && trainState.current.type === 'question') {
+        prepareQuestionOptions(trainState.current.wordObj, trainState.current.mode);
+      }
+
+      if (redraw) {
+        const main = document.getElementById('main-content');
+        if (activeTab === 'train' && main) drawTrainCard(main);
+      }
+    }
+
+    function prepareQuestionOptions(target, mode) {
+      const all = getAllWords().filter(w => w.word.toLowerCase() !== target.word.toLowerCase());
+      const distractors = shuffle(all).slice(0, 3);
+
+      if (mode === 'def_choice' || mode === 'context') {
+        trainState.options = shuffle([
+          { label: target.definition, isCorrect: true },
+          ...distractors.map(d => ({ label: d.definition, isCorrect: false }))
+        ]);
+      } else if (mode === 'rev_def' || mode === 'audio') {
+        trainState.options = shuffle([
+          { label: mode === 'audio' ? `${target.word} — ${target.definition.slice(0, 62)}${target.definition.length > 62 ? '…' : ''}` : target.word, isCorrect: true },
+          ...distractors.map(d => ({ label: mode === 'audio' ? `${d.word} — ${d.definition.slice(0, 62)}${d.definition.length > 62 ? '…' : ''}` : d.word, isCorrect: false }))
+        ]);
+        if (mode === 'audio') {
+          setTimeout(() => speakWord(target.word, target.audioUrl), 180);
+        }
+      } else if (mode === 'synonym') {
+        const syn = target.synonyms[0] || 'similar';
+        const dSyns = distractors.map(d => d.synonyms?.[0] || d.word).filter(s => s !== syn);
+        trainState.options = shuffle([
+          { label: syn, isCorrect: true },
+          ...dSyns.slice(0, 3).map(s => ({ label: s, isCorrect: false }))
+        ]);
+      } else if (mode === 'antonym') {
+        const ant = target.antonyms[0] || 'opposite';
+        const dAnts = distractors.map(d => d.antonyms?.[0] || d.synonyms?.[0] || d.word).filter(a => a !== ant);
+        trainState.options = shuffle([
+          { label: ant, isCorrect: true },
+          ...dAnts.slice(0, 3).map(a => ({ label: a, isCorrect: false }))
+        ]);
+      } else if (mode === 'root') {
+        const rootMeaning = target.root;
+        trainState.options = shuffle([
+          { label: rootMeaning, isCorrect: true },
+          ...distractors.map(d => ({ label: d.root || 'unrelated root', isCorrect: false }))
+        ]);
+      } else {
+        trainState.options = [];
+      }
+    }
+
+    function modeBadgeLabel(mode) {
+      return {
+        study: 'New Word Study',
+        def_choice: 'Definition Choice',
+        rev_def: 'Reverse Definition',
+        cloze: 'Cloze Fill-in-the-Blank',
+        synonym: 'Synonym Match',
+        antonym: 'Antonym Challenge',
+        context: 'Context Clue Check',
+        root: 'Root / Etymology Decoder',
+        audio: 'Audio Listen & Identify'
+      }[mode] || 'Practice';
+    }
+
+    function highlightWord(sentence, targetWord) {
+      if (!sentence || !targetWord) return escapeHtml(sentence);
+      const safe = escapeHtml(sentence);
+      const regex = new RegExp(`\\b(${targetWord.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\w*)\\b`, 'gi');
+      return safe.replace(regex, `<mark class="bg-teal-600/15 text-teal-800 dark:text-teal-200 font-semibold px-1 rounded">$1</mark>`);
+    }
+
+    function blankOutWord(sentence, targetWord) {
+      if (!sentence || !targetWord) return '';
+      const safe = escapeHtml(sentence);
+      const regex = new RegExp(`\\b(${targetWord.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\w*)\\b`, 'gi');
+      return safe.replace(regex, `<span class="inline-block min-w-[110px] border-b-2 border-teal-700 text-center font-sans text-teal-700 dark:text-teal-400 font-bold px-2">_____</span>`);
+    }
+
+    function drawTrainCard(container) {
+      const cur = trainState.current;
+      if (!cur || !cur.wordObj) {
+        container.innerHTML = `<div class="surface-card rounded-2xl p-8 text-center">No words available. Add words in Explore!</div>`;
+        return;
+      }
+      const w = cur.wordObj;
+      const m = Math.floor(trainState.secondsElapsed / 60);
+      const s = String(trainState.secondsElapsed % 60).padStart(2, '0');
+      const progressPct = Math.min(100, (trainState.completedCount % 10) * 10);
+
+      let cardHtml = '';
+
+      if (cur.type === 'study') {
+        cardHtml = `
+          <div class="surface-card rounded-3xl p-6 sm:p-8 shadow-sm space-y-6 fade-in">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="px-3 py-1 rounded-full bg-teal-700/15 text-teal-700 dark:text-teal-300 text-xs font-bold">New Word Study</span>
+                <span class="px-2.5 py-1 rounded-full surface-subtle text-xs font-semibold text-muted">Tier ${w.tier} • ${escapeHtml(w.category)}</span>
+              </div>
+              <button onclick="speakWord('${escapeHtml(w.word)}', ${w.audioUrl ? `'${escapeHtml(w.audioUrl)}'` : 'null'})" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl surface-subtle hover:border-teal-600 text-xs font-bold transition">
+                🔊 Listen <span class="kbd">R</span>
+              </button>
+            </div>
+
+            <div>
+              <h2 class="font-serif text-4xl sm:text-5xl font-bold tracking-tight">${escapeHtml(w.word)}</h2>
+              <p class="text-sm text-muted mt-1.5 font-medium">${escapeHtml(w.pos)} • <span class="italic">${escapeHtml(w.phonetic)}</span></p>
+            </div>
+
+            <div class="space-y-2">
+              <p class="text-lg font-semibold leading-snug">${escapeHtml(w.definition)}</p>
+              <p class="text-sm text-muted">${escapeHtml(w.nuance)}</p>
+            </div>
+
+            <div class="p-4 rounded-2xl surface-subtle font-serif text-lg leading-relaxed italic">
+              "${highlightWord(w.example, w.word)}"
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="p-4 rounded-2xl bg-indigo-500/10 border border-indigo-500/20">
+                <p class="text-[11px] font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-300">Etymology & Roots</p>
+                <p class="text-sm font-semibold mt-1">${escapeHtml(w.root)}</p>
+                ${w.siblings?.length ? `<p class="text-xs text-muted mt-1">Siblings: ${w.siblings.map(escapeHtml).join(', ')}</p>` : ''}
+              </div>
+              <div class="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/20">
+                <p class="text-[11px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300">Memory Hook</p>
+                <p class="text-sm mt-1">${escapeHtml(w.mnemonic)}</p>
+              </div>
+            </div>
+
+            ${(w.synonyms?.length || w.antonyms?.length) ? `
+              <div class="flex flex-wrap gap-4 pt-1">
+                ${w.synonyms?.length ? `
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="text-xs font-bold text-emerald-700 dark:text-emerald-400 mr-1">Synonyms:</span>
+                    ${w.synonyms.map(sy => `<span class="px-2.5 py-1 rounded-full surface-subtle text-xs font-medium">${escapeHtml(sy)}</span>`).join('')}
+                  </div>` : ''}
+                ${w.antonyms?.length ? `
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="text-xs font-bold text-rose-700 dark:text-rose-400 mr-1">Antonyms:</span>
+                    ${w.antonyms.map(an => `<span class="px-2.5 py-1 rounded-full surface-subtle text-xs font-medium">${escapeHtml(an)}</span>`).join('')}
+                  </div>` : ''}
+              </div>
+            ` : ''}
+
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-2">
+              <button onclick="startLearningCurrentWord()" class="flex-1 px-6 py-3.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-sm transition shadow-sm">
+                Start Learning (Add to Queue) <span class="ml-1 opacity-75 text-xs">[Enter]</span>
+              </button>
+              ${!state.prefs.disableIKT ? `
+                <button onclick="markCurrentIKT()" class="px-5 py-3.5 rounded-xl surface-subtle hover:border-teal-600 font-semibold text-sm transition">
+                  I Know This (IKT) <span class="kbd ml-1">I</span>
+                </button>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      } else {
+        // Question Card
+        let promptHtml = '';
+        if (cur.mode === 'def_choice') {
+          promptHtml = `
+            <p class="text-xs uppercase tracking-wider font-bold text-muted mb-1">Choose the best definition</p>
+            <h2 class="font-serif text-4xl sm:text-5xl font-bold">${escapeHtml(w.word)}</h2>
+            <p class="text-xs text-muted mt-1">${escapeHtml(w.pos)} • ${escapeHtml(w.phonetic)}</p>
+          `;
+        } else if (cur.mode === 'rev_def') {
+          promptHtml = `
+            <p class="text-xs uppercase tracking-wider font-bold text-muted mb-2">Which word matches this definition?</p>
+            <p class="font-serif text-2xl sm:text-3xl font-medium leading-snug">${escapeHtml(w.definition)}</p>
+          `;
+        } else if (cur.mode === 'synonym') {
+          promptHtml = `
+            <p class="text-xs uppercase tracking-wider font-bold text-muted mb-1">Which word is closest in meaning (synonym)?</p>
+            <h2 class="font-serif text-4xl font-bold">${escapeHtml(w.word)}</h2>
+          `;
+        } else if (cur.mode === 'antonym') {
+          promptHtml = `
+            <p class="text-xs uppercase tracking-wider font-bold text-muted mb-1">Which word is opposite in meaning (antonym)?</p>
+            <h2 class="font-serif text-4xl font-bold">${escapeHtml(w.word)}</h2>
+          `;
+        } else if (cur.mode === 'context') {
+          promptHtml = `
+            <p class="text-xs uppercase tracking-wider font-bold text-muted mb-2">What does the highlighted word mean in context?</p>
+            <p class="font-serif text-xl sm:text-2xl leading-relaxed">"${highlightWord(w.example, w.word)}"</p>
+          `;
+        } else if (cur.mode === 'root') {
+          promptHtml = `
+            <p class="text-xs uppercase tracking-wider font-bold text-muted mb-1">Identify the root / etymology breakdown for</p>
+            <h2 class="font-serif text-4xl font-bold">${escapeHtml(w.word)}</h2>
+          `;
+        } else if (cur.mode === 'audio') {
+          promptHtml = `
+            <p class="text-xs uppercase tracking-wider font-bold text-muted mb-3">Listen carefully and identify the word & meaning</p>
+            <div class="flex items-center justify-center gap-3">
+              <button onclick="speakWord('${escapeHtml(w.word)}', ${w.audioUrl ? `'${escapeHtml(w.audioUrl)}'` : 'null'}, false)" class="px-5 py-3 rounded-2xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-sm transition shadow-sm">
+                🔊 Play Word <span class="ml-1 opacity-75 text-xs">[R]</span>
+              </button>
+              <button onclick="speakWord('${escapeHtml(w.word)}', null, true)" class="px-4 py-3 rounded-2xl surface-subtle hover:border-teal-600 font-semibold text-sm transition">
+                🐢 Slow
+              </button>
+            </div>
+          `;
+        } else if (cur.mode === 'cloze') {
+          promptHtml = `
+            <p class="text-xs uppercase tracking-wider font-bold text-muted mb-2">Complete the sentence ${state.prefs.requireFullSpelling ? '(full word)' : '(first 3 letters accepted!)'}</p>
+            <p class="font-serif text-xl sm:text-2xl leading-relaxed">"${blankOutWord(w.example, w.word)}"</p>
+            <p class="text-xs text-muted mt-3">Clue: ${escapeHtml(w.definition)}</p>
+          `;
+        }
+
+        let interactionHtml = '';
+        if (cur.mode === 'cloze') {
+          const hintText = `${w.word.slice(0, 1)}${'_'.repeat(Math.max(1, w.word.length - 1))} (${w.word.length} letters)`;
+          interactionHtml = `
+            <form id="cloze-form" class="space-y-3">
+              <div class="flex gap-2">
+                <input id="cloze-input" type="text" autocomplete="off" ${trainState.answered ? 'disabled' : ''} value="${escapeHtml(trainState.clozeInput)}"
+                  placeholder="${state.prefs.requireFullSpelling ? 'Type the full word…' : 'Type first 3 letters (e.g. ' + w.word.slice(0, 3) + ')…'}"
+                  class="flex-1 px-4 py-3 rounded-xl surface-subtle text-base font-semibold focus:outline-none focus:ring-2 focus:ring-teal-600" />
+                ${!trainState.answered ? `<button type="submit" class="px-5 py-3 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-sm transition">Check</button>` : ''}
+              </div>
+              ${!trainState.answered ? `
+                <button type="button" onclick="trainState.showHint = !trainState.showHint; drawTrainCard(document.getElementById('main-content'));" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">
+                  ${trainState.showHint ? `Hint: ${hintText}` : '💡 Show first-letter hint'}
+                </button>
+              ` : ''}
+            </form>
+          `;
+        } else {
+          interactionHtml = `
+            <div class="space-y-2.5">
+              ${trainState.options.map((opt, idx) => {
+                let cls = 'surface-subtle hover:border-teal-600';
+                if (trainState.answered) {
+                  if (opt.isCorrect) cls = 'bg-emerald-500/15 border-emerald-600 text-emerald-900 dark:text-emerald-200';
+                  else if (trainState.pickedIdx === idx && !opt.isCorrect) cls = 'bg-rose-500/15 border-rose-600 text-rose-900 dark:text-rose-200';
+                  else cls = 'surface-subtle opacity-60';
+                }
+                return `
+                  <button ${trainState.answered ? 'disabled' : `onclick="submitMcqAnswer(${idx})"`} class="w-full text-left px-4 py-3.5 rounded-xl border transition text-sm sm:text-base font-medium leading-snug ${cls}">
+                    <span class="kbd mr-2.5">${idx + 1}</span>${escapeHtml(opt.label)}
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          `;
+        }
+
+        let feedbackHtml = '';
+        if (trainState.answered && trainState.lastResult) {
+          const r = trainState.lastResult;
+          feedbackHtml = `
+            <div class="rounded-2xl p-5 space-y-2.5 border ${r.isCorrect ? 'bg-emerald-500/10 border-emerald-500/30' : 'bg-rose-500/10 border-rose-500/30'} fade-in">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="font-bold text-sm ${r.isCorrect ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'}">
+                  ${r.isCorrect ? '✓ Correct! Great recall.' : `✗ Not quite — the word is "${escapeHtml(w.word)}".`}
+                </span>
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${r.isCorrect ? 'bg-emerald-600/20 text-emerald-800 dark:text-emerald-200' : 'bg-rose-600/20 text-rose-800 dark:text-rose-200'}">
+                  ${r.isCorrect ? `Next review in ${r.intervalDays} day${r.intervalDays === 1 ? '' : 's'}` : 'Re-queued in this session'}
+                </span>
+              </div>
+              <p class="text-sm"><strong>${escapeHtml(w.word)}:</strong> ${escapeHtml(w.definition)}</p>
+              <p class="text-xs text-muted italic">"${escapeHtml(w.example)}"</p>
+              <p class="text-xs text-muted"><strong>Root:</strong> ${escapeHtml(w.root)} • <strong>Hook:</strong> ${escapeHtml(w.mnemonic)}</p>
+              <div class="pt-2">
+                <button onclick="advanceTrainCard()" class="px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-sm transition">
+                  Continue <span class="ml-1 opacity-75 text-xs">[Enter]</span> →
+                </button>
+              </div>
+            </div>
+          `;
+        }
+
+        cardHtml = `
+          <div class="surface-card rounded-3xl p-6 sm:p-8 shadow-sm space-y-6 fade-in">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="px-3 py-1 rounded-full bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 text-xs font-bold">${modeBadgeLabel(cur.mode)}</span>
+              <div class="flex items-center gap-2">
+                <button onclick="speakWord('${escapeHtml(w.word)}', ${w.audioUrl ? `'${escapeHtml(w.audioUrl)}'` : 'null'})" class="px-2.5 py-1 rounded-lg surface-subtle text-xs font-semibold" title="Pronounce (R)">🔊</button>
+                <span class="text-xs font-semibold text-muted">Tier ${w.tier}</span>
+              </div>
+            </div>
+            <div class="text-center py-2">${promptHtml}</div>
+            ${interactionHtml}
+            ${feedbackHtml}
+          </div>
+        `;
+      }
+
+      container.innerHTML = `
+        <div class="max-w-2xl mx-auto space-y-5">
+          <!-- Session Top Bar -->
+          <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+              ${!state.prefs.hideTimers ? `<span id="train-clock" class="px-3 py-1.5 rounded-xl surface-card text-xs font-bold tabular-nums">${m}:${s}</span>` : ''}
+              ${state.prefs.extendedTime ? `<span class="px-2.5 py-1.5 rounded-xl bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 text-xs font-bold">Untimed Mode</span>` : ''}
+              <span class="px-3 py-1.5 rounded-xl bg-amber-500/15 text-amber-700 dark:text-amber-300 text-xs font-bold">🔥 ${state.streak}</span>
+            </div>
+            <button onclick="loadMoreLiveWordsIntoTrain()" class="px-3 py-1.5 rounded-xl surface-card hover:border-teal-600 text-xs font-semibold transition">
+              + Load 550K+ Words
+            </button>
+          </div>
+          <div class="w-full h-1.5 rounded-full surface-subtle overflow-hidden">
+            <div class="h-full bg-teal-700 transition-all duration-300" style="width:${progressPct}%"></div>
+          </div>
+          ${cardHtml}
+          <p class="text-center text-[11px] text-muted">Shortcuts: <span class="kbd">1</span>–<span class="kbd">4</span> choose • <span class="kbd">Enter</span> continue • <span class="kbd">R</span> audio • <span class="kbd">I</span> IKT</p>
+        </div>
+      `;
+
+      const clozeForm = document.getElementById('cloze-form');
+      if (clozeForm) {
+        clozeForm.onsubmit = (e) => {
+          e.preventDefault();
+          submitClozeAnswer();
+        };
+        const ci = document.getElementById('cloze-input');
+        if (ci && !trainState.answered) ci.focus();
+      }
+    }
+
+    function startLearningCurrentWord() {
+      const cur = trainState.current;
+      if (!cur || !cur.wordObj) return;
+      const p = getWordProgress(cur.wordObj.word);
+      p.status = 'learning';
+      p.nextReview = Date.now() + 5 * 60 * 1000;
+      recordActivity({ learned: 1 });
+      // Schedule a quick practice question in the queue shortly
+      trainState.queue.splice(Math.min(2, trainState.queue.length), 0, { wordObj: cur.wordObj, type: 'question' });
+      saveState();
+      advanceTrainCard();
+    }
+
+    function markCurrentIKT() {
+      const cur = trainState.current;
+      if (!cur || !cur.wordObj) return;
+      const p = getWordProgress(cur.wordObj.word);
+      p.status = 'ikt';
+      p.nextReview = Date.now() + 30 * 86400000;
+      saveState();
+      showToast(`Marked "${cur.wordObj.word}" as I Know This (IKT).`, 'info');
+      advanceTrainCard();
+    }
+
+    function submitMcqAnswer(idx) {
+      if (trainState.answered || !trainState.options[idx]) return;
+      trainState.answered = true;
+      trainState.pickedIdx = idx;
+      const isCorrect = !!trainState.options[idx].isCorrect;
+      const w = trainState.current.wordObj;
+      const updated = updateSM2(w.word, isCorrect, trainState.current.mode);
+      trainState.completedCount += 1;
+      if (isCorrect) trainState.correctCount += 1;
+      else trainState.requeueList.push(w);
+      trainState.lastResult = { isCorrect, intervalDays: updated.intervalDays };
+      drawTrainCard(document.getElementById('main-content'));
+    }
+
+    function submitClozeAnswer() {
+      if (trainState.answered) return;
+      const ci = document.getElementById('cloze-input');
+      const val = (ci ? ci.value : '').trim().toLowerCase();
+      if (!val) return;
+      trainState.clozeInput = val;
+      const w = trainState.current.wordObj;
+      const target = w.word.toLowerCase();
+      const isCorrect = state.prefs.requireFullSpelling
+        ? val === target
+        : (val.length >= Math.min(3, target.length) && target.startsWith(val));
+      trainState.answered = true;
+      const updated = updateSM2(w.word, isCorrect, 'cloze');
+      trainState.completedCount += 1;
+      if (isCorrect) trainState.correctCount += 1;
+      else trainState.requeueList.push(w);
+      trainState.lastResult = { isCorrect, intervalDays: updated.intervalDays };
+      drawTrainCard(document.getElementById('main-content'));
+    }
+
+    async function loadMoreLiveWordsIntoTrain() {
+      showToast('Pulling fresh words from Datamuse 550K+ pool…', 'info');
+      try {
+        const diff = state.prefs.targetTier <= 1 ? 'common' : state.prefs.targetTier === 2 ? 'intermediate' : state.prefs.targetTier === 3 ? 'advanced' : 'scholarly';
+        const batch = await fetchLivePoolBatch('knowledge', diff, 4);
+        if (batch.length === 0) {
+          showToast('Offline or no new words returned — continuing with curated bank.', 'warning');
+          return;
+        }
+        batch.forEach(b => {
+          addWordToVault(b, true);
+          trainState.queue.push({ wordObj: b, type: 'study' });
+        });
+        showToast(`Added ${batch.length} live words to your training queue!`, 'success');
+      } catch (e) {
+        showToast('Could not reach live API right now. Using offline curated bank.', 'warning');
+      }
+    }
+
+    // Keyboard Shortcuts during training
+    document.addEventListener('keydown', (e) => {
+      if (activeTab !== 'train') return;
+      const tag = (e.target.tagName || '').toLowerCase();
+      if (tag === 'input' || tag === 'textarea') return;
+      if (!trainState.current) return;
+
+      const key = e.key.toLowerCase();
+      if (key === 'r') {
+        speakWord(trainState.current.wordObj.word, trainState.current.wordObj.audioUrl);
+      } else if (key === 'i' && trainState.current.type === 'study' && !state.prefs.disableIKT) {
+        markCurrentIKT();
+      } else if (key === 'enter') {
+        if (trainState.current.type === 'study') {
+          startLearningCurrentWord();
+        } else if (trainState.answered) {
+          advanceTrainCard();
+        }
+      } else if (['1', '2', '3', '4'].includes(key) && trainState.current.type === 'question' && !trainState.answered && trainState.current.mode !== 'cloze') {
+        submitMcqAnswer(parseInt(key, 10) - 1);
+      }
+    });
+
+    // ==========================================
+    // 9. QUIZ ME VIEW
+    // ==========================================
+    let quizState = {
+      active: false,
+      finished: false,
+      questions: [],
+      idx: 0,
+      answers: []
+    };
+
+    function renderQuizView(container) {
+      if (quizState.active) {
+        drawQuizQuestion(container);
+        return;
+      }
+      if (quizState.finished) {
+        drawQuizResults(container);
+        return;
+      }
+
+      const all = getAllWords();
+      const studied = all.filter(w => ['learning', 'review', 'mastered'].includes(getWordProgress(w.word).status));
+      const ikt = all.filter(w => getWordProgress(w.word).status === 'ikt');
+
+      container.innerHTML = `
+        <div class="max-w-2xl mx-auto space-y-6 fade-in">
+          <div>
+            <h2 class="font-serif text-3xl font-bold">Personalized Assessment Builder</h2>
+            <p class="text-sm text-muted mt-1">Graded quizzes built from your studied words. Wrong answers immediately return to your review queue.</p>
+          </div>
+          <div class="surface-card rounded-3xl p-6 sm:p-8 space-y-5">
+            <div class="grid grid-cols-2 gap-3">
+              <div class="p-3.5 rounded-2xl surface-subtle">
+                <p class="text-xs font-semibold text-muted">Studied Words</p>
+                <p class="text-xl font-extrabold text-teal-700 dark:text-teal-400">${studied.length}</p>
+              </div>
+              <div class="p-3.5 rounded-2xl surface-subtle">
+                <p class="text-xs font-semibold text-muted">IKT Words</p>
+                <p class="text-xl font-extrabold text-indigo-600 dark:text-indigo-400">${ikt.length}</p>
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              <label class="text-sm font-bold block">Quiz Length</label>
+              <select id="quiz-len" class="w-full px-4 py-2.5 rounded-xl surface-subtle text-sm font-semibold">
+                <option value="5">5 Questions (Quick Check)</option>
+                <option value="10" selected>10 Questions (Standard)</option>
+                <option value="15">15 Questions (Thorough)</option>
+                <option value="20">20 Questions (Comprehensive)</option>
+              </select>
+            </div>
+
+            <label class="flex items-center justify-between gap-3 p-3.5 rounded-xl surface-subtle cursor-pointer">
+              <div>
+                <p class="text-sm font-bold">Include IKT Words</p>
+                <p class="text-xs text-muted">Verify words you marked "I Know This"</p>
+              </div>
+              <input id="quiz-include-ikt" type="checkbox" checked class="w-5 h-5 accent-teal-700" />
+            </label>
+
+            <label class="flex items-center justify-between gap-3 p-3.5 rounded-xl surface-subtle cursor-pointer">
+              <div>
+                <p class="text-sm font-bold">Include Select-All-That-Apply (SATA)</p>
+                <p class="text-xs text-muted">Test deeper synonym nuance on select questions</p>
+              </div>
+              <input id="quiz-include-sata" type="checkbox" checked class="w-5 h-5 accent-teal-700" />
+            </label>
+
+            ${studied.length < 5 ? `<p class="text-xs text-amber-700 dark:text-amber-300 bg-amber-500/10 px-3.5 py-2 rounded-xl">You have fewer than 5 studied words, so we'll supplement with words from Tier ${state.prefs.targetTier}.</p>` : ''}
+
+            <button onclick="startQuiz()" class="w-full py-3.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-sm transition shadow-sm">
+              Generate & Start Quiz →
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function startQuiz() {
+      const len = parseInt(document.getElementById('quiz-len').value, 10) || 10;
+      const includeIKT = document.getElementById('quiz-include-ikt').checked;
+      const includeSATA = document.getElementById('quiz-include-sata').checked;
+
+      const all = getAllWords();
+      let pool = all.filter(w => {
+        const s = getWordProgress(w.word).status;
+        if (s === 'learning' || s === 'review' || s === 'mastered') return true;
+        if (includeIKT && s === 'ikt') return true;
+        return false;
+      });
+
+      if (pool.length < 5) {
+        const tierWords = all.filter(w => w.tier === state.prefs.targetTier);
+        pool = [...pool, ...shuffle(tierWords)];
+      }
+      // Deduplicate
+      const uniq = Array.from(new Map(pool.map(w => [w.word.toLowerCase(), w])).values());
+      const chosen = shuffle(uniq).slice(0, len);
+
+      quizState.questions = chosen.map((w, i) => {
+        const distractors = shuffle(all.filter(x => x.word !== w.word)).slice(0, 3);
+        const makeSata = includeSATA && i % 4 === 2 && w.synonyms && w.synonyms.length >= 2;
+        if (makeSata) {
+          const correctSyns = w.synonyms.slice(0, 2);
+          const wrongSyns = distractors.slice(0, 2).map(d => d.synonyms?.[0] || d.word);
+          const opts = shuffle([
+            ...correctSyns.map(s => ({ label: s, isCorrect: true })),
+            ...wrongSyns.map(s => ({ label: s, isCorrect: false }))
+          ]);
+          return { wordObj: w, type: 'sata', prompt: `Select ALL synonyms for "${w.word}"`, options: opts };
+        }
+        return {
+          wordObj: w,
+          type: 'mcq',
+          prompt: `Choose the best definition for "${w.word}"`,
+          options: shuffle([
+            { label: w.definition, isCorrect: true },
+            ...distractors.map(d => ({ label: d.definition, isCorrect: false }))
+          ])
+        };
+      });
+
+      quizState.idx = 0;
+      quizState.answers = [];
+      quizState.active = true;
+      quizState.finished = false;
+      drawQuizQuestion(document.getElementById('main-content'));
+    }
+
+    function drawQuizQuestion(container) {
+      const q = quizState.questions[quizState.idx];
+      if (!q) return;
+      container.innerHTML = `
+        <div class="max-w-2xl mx-auto space-y-5 fade-in">
+          <div class="flex items-center justify-between">
+            <span class="px-3 py-1 rounded-full bg-teal-700/15 text-teal-700 dark:text-teal-300 text-xs font-bold">Question ${quizState.idx + 1} of ${quizState.questions.length}</span>
+            <span class="text-xs font-bold text-muted uppercase">${q.type === 'sata' ? 'Select All That Apply' : 'Multiple Choice'}</span>
+          </div>
+          <div class="surface-card rounded-3xl p-6 sm:p-8 space-y-5">
+            <h3 class="font-serif text-2xl sm:text-3xl font-bold">${escapeHtml(q.prompt)}</h3>
+            <div class="space-y-2.5" id="quiz-opts">
+              ${q.options.map((opt, i) => `
+                <label class="flex items-start gap-3 p-3.5 rounded-xl surface-subtle hover:border-teal-600 transition cursor-pointer">
+                  <input type="${q.type === 'sata' ? 'checkbox' : 'radio'}" name="quiz-pick" value="${i}" class="mt-0.5 w-4 h-4 accent-teal-700" />
+                  <span class="text-sm sm:text-base">${escapeHtml(opt.label)}</span>
+                </label>
+              `).join('')}
+            </div>
+            <div class="flex justify-end pt-2">
+              <button onclick="submitQuizStep()" class="px-6 py-3 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-sm transition">
+                ${quizState.idx + 1 === quizState.questions.length ? 'Finish & Grade Quiz' : 'Next Question →'}
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function submitQuizStep() {
+      const q = quizState.questions[quizState.idx];
+      const checked = Array.from(document.querySelectorAll('input[name="quiz-pick"]:checked')).map(el => parseInt(el.value, 10));
+      if (checked.length === 0) {
+        showToast('Please select an answer before continuing.', 'warning');
+        return;
+      }
+      const correctIndices = q.options.map((o, i) => o.isCorrect ? i : -1).filter(i => i >= 0);
+      const isCorrect = correctIndices.length === checked.length && correctIndices.every(i => checked.includes(i));
+      quizState.answers.push({ q, isCorrect });
+      updateSM2(q.wordObj.word, isCorrect, 'quiz');
+
+      if (quizState.idx + 1 >= quizState.questions.length) {
+        quizState.active = false;
+        quizState.finished = true;
+        drawQuizResults(document.getElementById('main-content'));
+      } else {
+        quizState.idx += 1;
+        drawQuizQuestion(document.getElementById('main-content'));
+      }
+    }
+
+    function drawQuizResults(container) {
+      const total = quizState.answers.length;
+      const right = quizState.answers.filter(a => a.isCorrect).length;
+      const pct = total ? Math.round((right / total) * 100) : 0;
+      const grade = pct >= 90 ? 'A' : pct >= 80 ? 'B' : pct >= 70 ? 'C' : pct >= 60 ? 'D' : 'Review';
+
+      container.innerHTML = `
+        <div class="max-w-2xl mx-auto space-y-6 fade-in">
+          <div class="surface-card rounded-3xl p-8 text-center space-y-3">
+            <p class="text-xs font-bold uppercase tracking-wider text-muted">Assessment Complete</p>
+            <div class="font-serif text-5xl font-bold text-teal-700 dark:text-teal-400">${pct}%</div>
+            <p class="text-sm font-semibold">${right} of ${total} correct • Grade: <span class="text-emerald-600 dark:text-emerald-400 font-bold">${grade}</span></p>
+            <p class="text-xs text-muted">SM-2 intervals have been automatically updated for every word.</p>
+            <div class="flex justify-center gap-3 pt-3">
+              <button onclick="quizState.finished=false; renderQuizView(document.getElementById('main-content'));" class="px-5 py-2.5 rounded-xl bg-teal-700 text-white text-sm font-bold hover:bg-teal-800 transition">New Quiz</button>
+              <button onclick="switchTab('train')" class="px-5 py-2.5 rounded-xl surface-subtle text-sm font-semibold">Review Weak Words</button>
+            </div>
+          </div>
+
+          <div class="space-y-3">
+            ${quizState.answers.map((a, i) => `
+              <div class="surface-card rounded-2xl p-4 border-l-4 ${a.isCorrect ? 'border-l-emerald-500' : 'border-l-rose-500'}">
+                <div class="flex items-center justify-between">
+                  <span class="font-serif font-bold text-lg">${i + 1}. ${escapeHtml(a.q.wordObj.word)}</span>
+                  <span class="text-xs font-bold ${a.isCorrect ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">${a.isCorrect ? '✓ Correct' : '✗ Missed'}</span>
+                </div>
+                <p class="text-xs text-muted mt-1">${escapeHtml(a.q.wordObj.definition)}</p>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // ==========================================
+    // 10. WORD VAULT ("MY WORDS")
+    // ==========================================
+    let vaultFilters = { query: '', status: 'all', tier: 'all', source: 'all' };
+
+    function renderVaultView(container) {
+      const all = getAllWords();
+      const filtered = all.filter(w => {
+        const p = getWordProgress(w.word);
+        if (vaultFilters.query && !w.word.toLowerCase().includes(vaultFilters.query.toLowerCase()) && !w.definition.toLowerCase().includes(vaultFilters.query.toLowerCase())) return false;
+        if (vaultFilters.status !== 'all' && p.status !== vaultFilters.status) return false;
+        if (vaultFilters.tier !== 'all' && String(w.tier) !== vaultFilters.tier) return false;
+        if (vaultFilters.source !== 'all' && (w.source || 'builtin') !== vaultFilters.source) return false;
+        return true;
+      });
+
+      container.innerHTML = `
+        <div class="space-y-5 fade-in">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="font-serif text-3xl font-bold">Word Vault</h2>
+              <p class="text-sm text-muted">${filtered.length} of ${all.length} words shown</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="openCustomImportModal()" class="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold transition">+ Import Words</button>
+              <button onclick="exportBackupJson()" class="px-4 py-2 rounded-xl surface-card hover:border-teal-600 text-xs font-semibold transition">Export JSON</button>
+            </div>
+          </div>
+
+          <!-- Filter Bar -->
+          <div class="surface-card rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-4 gap-3">
+            <input id="vault-search" type="text" placeholder="Search word or definition…" value="${escapeHtml(vaultFilters.query)}" class="px-3.5 py-2 rounded-xl surface-subtle text-sm focus:outline-none focus:ring-2 focus:ring-teal-600" />
+            <select id="vault-status" class="px-3 py-2 rounded-xl surface-subtle text-sm font-medium">
+              <option value="all" ${vaultFilters.status==='all'?'selected':''}>All Statuses</option>
+              <option value="new" ${vaultFilters.status==='new'?'selected':''}>New</option>
+              <option value="learning" ${vaultFilters.status==='learning'?'selected':''}>Learning</option>
+              <option value="review" ${vaultFilters.status==='review'?'selected':''}>Review</option>
+              <option value="mastered" ${vaultFilters.status==='mastered'?'selected':''}>Mastered</option>
+              <option value="ikt" ${vaultFilters.status==='ikt'?'selected':''}>IKT</option>
+            </select>
+            <select id="vault-tier" class="px-3 py-2 rounded-xl surface-subtle text-sm font-medium">
+              <option value="all" ${vaultFilters.tier==='all'?'selected':''}>All Tiers</option>
+              <option value="1" ${vaultFilters.tier==='1'?'selected':''}>Tier 1</option>
+              <option value="2" ${vaultFilters.tier==='2'?'selected':''}>Tier 2</option>
+              <option value="3" ${vaultFilters.tier==='3'?'selected':''}>Tier 3</option>
+              <option value="4" ${vaultFilters.tier==='4'?'selected':''}>Tier 4</option>
+              <option value="5" ${vaultFilters.tier==='5'?'selected':''}>Tier 5</option>
+            </select>
+            <select id="vault-source" class="px-3 py-2 rounded-xl surface-subtle text-sm font-medium">
+              <option value="all" ${vaultFilters.source==='all'?'selected':''}>All Sources</option>
+              <option value="builtin" ${vaultFilters.source==='builtin'?'selected':''}>Built-in</option>
+              <option value="live" ${vaultFilters.source==='live'?'selected':''}>Live API</option>
+              <option value="custom" ${vaultFilters.source==='custom'?'selected':''}>Custom</option>
+            </select>
+          </div>
+
+          <!-- Words Grid -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+            ${filtered.slice(0, 80).map(w => {
+              const p = getWordProgress(w.word);
+              const statusColors = {
+                new: 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200',
+                learning: 'bg-amber-500/15 text-amber-700 dark:text-amber-300',
+                review: 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300',
+                mastered: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
+                ikt: 'bg-teal-700/15 text-teal-700 dark:text-teal-300'
+              };
+              return `
+                <button onclick="openWordDetailModal('${escapeHtml(w.word)}')" class="surface-card rounded-2xl p-4 text-left hover:border-teal-600 transition flex flex-col justify-between gap-2">
+                  <div class="flex items-start justify-between gap-2">
+                    <div>
+                      <span class="font-serif text-lg font-bold">${escapeHtml(w.word)}</span>
+                      <span class="text-[11px] text-muted ml-1.5">${escapeHtml(w.pos)} • Tier ${w.tier}</span>
+                    </div>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${statusColors[p.status] || statusColors.new}">${p.status}</span>
+                  </div>
+                  <p class="text-xs text-muted line-clamp-2">${escapeHtml(w.definition)}</p>
+                </button>
+              `;
+            }).join('')}
+          </div>
+          ${filtered.length > 80 ? `<p class="text-center text-xs text-muted">Showing first 80 matches. Use search to narrow further.</p>` : ''}
+        </div>
+      `;
+
+      document.getElementById('vault-search').oninput = (e) => { vaultFilters.query = e.target.value; renderVaultView(container); };
+      document.getElementById('vault-status').onchange = (e) => { vaultFilters.status = e.target.value; renderVaultView(container); };
+      document.getElementById('vault-tier').onchange = (e) => { vaultFilters.tier = e.target.value; renderVaultView(container); };
+      document.getElementById('vault-source').onchange = (e) => { vaultFilters.source = e.target.value; renderVaultView(container); };
+    }
+
+    function openWordDetailModal(wordName) {
+      const w = getWordByName(wordName);
+      if (!w) return;
+      const p = getWordProgress(w.word);
+      const total = p.correctCount + p.wrongCount;
+      const acc = total > 0 ? Math.round((p.correctCount / total) * 100) + '%' : '—';
+      const nextDate = p.nextReview > Date.now() ? new Date(p.nextReview).toLocaleDateString() : 'Now';
+
+      openModal(`
+        <div class="p-6 space-y-4 overflow-y-auto">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h3 class="font-serif text-3xl font-bold">${escapeHtml(w.word)}</h3>
+              <p class="text-xs text-muted">${escapeHtml(w.pos)} • ${escapeHtml(w.phonetic)} • Tier ${w.tier} • ${escapeHtml(w.category)}</p>
+            </div>
+            <button onclick="speakWord('${escapeHtml(w.word)}', ${w.audioUrl ? `'${escapeHtml(w.audioUrl)}'` : 'null'})" class="px-3 py-1.5 rounded-xl surface-subtle text-xs font-bold">🔊</button>
+          </div>
+          <p class="text-sm font-medium leading-relaxed">${escapeHtml(w.definition)}</p>
+          <p class="text-xs italic text-muted p-3 rounded-xl surface-subtle">"${escapeHtml(w.example)}"</p>
+          <div class="text-xs space-y-1">
+            <p><strong>Root:</strong> ${escapeHtml(w.root)}</p>
+            <p><strong>Memory Hook:</strong> ${escapeHtml(w.mnemonic)}</p>
+          </div>
+          <div class="grid grid-cols-3 gap-2 pt-1 text-center">
+            <div class="p-2.5 rounded-xl surface-subtle"><p class="text-[10px] text-muted uppercase font-bold">Accuracy</p><p class="text-sm font-extrabold">${acc}</p></div>
+            <div class="p-2.5 rounded-xl surface-subtle"><p class="text-[10px] text-muted uppercase font-bold">Interval</p><p class="text-sm font-extrabold">${p.intervalDays}d</p></div>
+            <div class="p-2.5 rounded-xl surface-subtle"><p class="text-[10px] text-muted uppercase font-bold">Next Due</p><p class="text-sm font-extrabold">${nextDate}</p></div>
+          </div>
+          <div class="flex flex-wrap justify-between gap-2 pt-2 border-t border-themed">
+            <div class="flex gap-2">
+              <button onclick="toggleIKTWord('${escapeHtml(w.word)}')" class="px-3.5 py-2 rounded-xl surface-subtle text-xs font-bold">${p.status === 'ikt' ? 'Un-skip IKT' : 'Mark IKT'}</button>
+              <button onclick="resetWordProgress('${escapeHtml(w.word)}')" class="px-3.5 py-2 rounded-xl text-rose-600 bg-rose-500/10 text-xs font-bold">Reset</button>
+            </div>
+            <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-teal-700 text-white text-xs font-bold">Close</button>
+          </div>
+        </div>
+      `, 'max-w-lg');
+    }
+
+    function toggleIKTWord(wordName) {
+      const p = getWordProgress(wordName);
+      p.status = p.status === 'ikt' ? 'learning' : 'ikt';
+      p.nextReview = Date.now();
+      saveState();
+      closeModal();
+      renderView();
+      showToast(`Updated "${wordName}" status to ${p.status.toUpperCase()}.`, 'info');
+    }
+
+    function resetWordProgress(wordName) {
+      delete state.progress[wordName.toLowerCase()];
+      saveState();
+      closeModal();
+      renderView();
+      showToast(`Reset progress for "${wordName}".`, 'info');
+    }
+
+    function openCustomImportModal() {
+      openModal(`
+        <div class="p-6 space-y-4">
+          <h3 class="font-serif text-2xl font-bold">Import Custom Words</h3>
+          <p class="text-xs text-muted">Paste one word per line, or CSV format: <code>word, definition, example, root</code>. Missing definitions are looked up online automatically when connected.</p>
+          <textarea id="custom-import-text" rows="6" placeholder="serendipity&#10;altruism, selfless concern for others, Her altruism inspired the whole town., alter (other)" class="w-full px-3.5 py-2.5 rounded-xl surface-subtle text-sm font-mono focus:outline-none focus:ring-2 focus:ring-teal-600"></textarea>
+          <div class="flex justify-end gap-2">
+            <button onclick="closeModal()" class="px-4 py-2 rounded-xl surface-subtle text-sm font-semibold">Cancel</button>
+            <button onclick="processCustomImport()" class="px-5 py-2 rounded-xl bg-teal-700 text-white text-sm font-bold hover:bg-teal-800 transition">Import Words</button>
+          </div>
+        </div>
+      `, 'max-w-lg');
+    }
+
+    async function processCustomImport() {
+      const text = document.getElementById('custom-import-text').value.trim();
+      if (!text) return;
+      const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+      closeModal();
+      showToast(`Processing ${lines.length} word(s)…`, 'info');
+      let added = 0;
+
+      for (const line of lines) {
+        const parts = line.split(',').map(s => s.trim());
+        const word = parts[0];
+        if (!word) continue;
+        if (parts.length >= 2 && parts[1]) {
+          if (addWordToVault({
+            word, phonetic: word, pos: 'custom', tier: state.prefs.targetTier,
+            definition: parts[1], nuance: 'Custom imported word.',
+            example: parts[2] || `Practice using "${word}" in a sentence today.`,
+            root: parts[3] || 'Custom', rootKey: '', siblings: [], synonyms: [], antonyms: [],
+            mnemonic: `Personal word from your custom list.`, category: 'Custom', source: 'custom'
+          }, true)) added++;
+        } else {
+          const live = await lookupWordLive(word);
+          if (live) {
+            live.source = 'custom';
+            if (addWordToVault(live, true)) added++;
+          } else {
+            if (addWordToVault({
+              word, phonetic: word, pos: 'word', tier: state.prefs.targetTier,
+              definition: 'Custom word (connect online to fetch full definition).', nuance: '',
+              example: `My custom word: "${word}".`, root: 'Custom', rootKey: '', siblings: [], synonyms: [], antonyms: [],
+              mnemonic: '', category: 'Custom', source: 'custom'
+            }, true)) added++;
+          }
+        }
+      }
+      showToast(`Imported ${added} new word(s)!`, 'success');
+      if (activeTab === 'vault') renderVaultView(document.getElementById('main-content'));
+    }
+
+    // ==========================================
+    // 11. EXPLORE 550K+ & GREEK/LATIN ROOT EXPLORER
+    // ==========================================
+    let lastLiveLookup = null;
+    let lastPoolResults = [];
+
+    function renderExploreView(container) {
+      container.innerHTML = `
+        <div class="space-y-6 fade-in">
+          <div>
+            <h2 class="font-serif text-3xl font-bold">Explore 550K+ Words & Roots</h2>
+            <p class="text-sm text-muted mt-1">Search any English word via Free Dictionary API + Datamuse, load infinite topic pools, or study Greek & Latin roots.</p>
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            <button onclick="exploreTab='finder'; renderExploreView(document.getElementById('main-content'));" class="px-4 py-2 rounded-xl text-sm font-bold transition ${exploreTab==='finder'?'bg-teal-700 text-white':'surface-card text-muted hover:text-current'}">Instant Finder</button>
+            <button onclick="exploreTab='pool'; renderExploreView(document.getElementById('main-content'));" class="px-4 py-2 rounded-xl text-sm font-bold transition ${exploreTab==='pool'?'bg-teal-700 text-white':'surface-card text-muted hover:text-current'}">550K+ Pool Loader</button>
+            <button onclick="exploreTab='roots'; renderExploreView(document.getElementById('main-content'));" class="px-4 py-2 rounded-xl text-sm font-bold transition ${exploreTab==='roots'?'bg-teal-700 text-white':'surface-card text-muted hover:text-current'}">Root Explorer (18)</button>
+          </div>
+
+          <div id="explore-body"></div>
+          <p class="text-[11px] text-muted pt-4">Powered offline-first with live optional enrichment by <strong>Datamuse API</strong> and <strong>Free Dictionary API / Wiktionary</strong>.</p>
+        </div>
+      `;
+
+      const body = document.getElementById('explore-body');
+      if (exploreTab === 'finder') renderExploreFinder(body);
+      else if (exploreTab === 'pool') renderExplorePool(body);
+      else renderExploreRoots(body);
+    }
+
+    function renderExploreFinder(body) {
+      body.innerHTML = `
+        <div class="space-y-5">
+          <form id="finder-form" class="surface-card rounded-2xl p-4 flex gap-2">
+            <input id="finder-input" type="text" placeholder="Search any English word (e.g., ephemeral, serendipity, cogent)…" class="flex-1 px-4 py-2.5 rounded-xl surface-subtle text-sm focus:outline-none focus:ring-2 focus:ring-teal-600" />
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-bold transition">Lookup</button>
+          </form>
+          <div id="finder-result"></div>
+        </div>
+      `;
+
+      if (lastLiveLookup) showFinderResult(lastLiveLookup);
+
+      document.getElementById('finder-form').onsubmit = async (e) => {
+        e.preventDefault();
+        const q = document.getElementById('finder-input').value.trim();
+        if (!q) return;
+        const resEl = document.getElementById('finder-result');
+        resEl.innerHTML = `<div class="surface-card rounded-2xl p-6 text-sm text-muted">Looking up "${escapeHtml(q)}"…</div>`;
+        const local = getWordByName(q);
+        try {
+          const live = await lookupWordLive(q);
+          lastLiveLookup = live || local;
+        } catch (err) {
+          lastLiveLookup = local;
+        }
+        if (lastLiveLookup) {
+          showFinderResult(lastLiveLookup);
+        } else {
+          resEl.innerHTML = `<div class="surface-card rounded-2xl p-6 text-sm text-rose-600">Could not find "${escapeHtml(q)}". Check spelling or your internet connection.</div>`;
+        }
+      };
+
+      if (window._pendingExploreQuery) {
+        const q = window._pendingExploreQuery;
+        window._pendingExploreQuery = null;
+        document.getElementById('finder-input').value = q;
+        document.getElementById('finder-form').dispatchEvent(new Event('submit'));
+      }
+    }
+
+    function showFinderResult(w) {
+      const resEl = document.getElementById('finder-result');
+      if (!resEl) return;
+      const inVault = !!getWordByName(w.word);
+      resEl.innerHTML = `
+        <div class="surface-card rounded-3xl p-6 sm:p-8 space-y-4 fade-in">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h3 class="font-serif text-3xl sm:text-4xl font-bold">${escapeHtml(w.word)}</h3>
+              <p class="text-sm text-muted">${escapeHtml(w.pos)} • <span class="italic">${escapeHtml(w.phonetic)}</span></p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="speakWord('${escapeHtml(w.word)}', ${w.audioUrl ? `'${escapeHtml(w.audioUrl)}'` : 'null'})" class="px-3.5 py-2 rounded-xl surface-subtle text-xs font-bold">🔊 Listen</button>
+              ${inVault
+                ? `<span class="px-3.5 py-2 rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-xs font-bold">✓ In Vault</span>`
+                : `<button id="add-finder-word-btn" class="px-4 py-2 rounded-xl bg-teal-700 text-white text-xs font-bold hover:bg-teal-800 transition">+ Add to Training Queue</button>`
+              }
+            </div>
+          </div>
+          <p class="text-base font-medium leading-relaxed">${escapeHtml(w.definition)}</p>
+          ${w.example ? `<p class="text-sm italic text-muted p-3.5 rounded-xl surface-subtle">"${escapeHtml(w.example)}"</p>` : ''}
+          ${w.synonyms?.length ? `<div class="flex flex-wrap gap-1.5 items-center"><span class="text-xs font-bold text-emerald-700 dark:text-emerald-400 mr-1">Synonyms:</span>${w.synonyms.map(s => `<span class="px-2.5 py-1 rounded-full surface-subtle text-xs">${escapeHtml(s)}</span>`).join('')}</div>` : ''}
+          ${w.antonyms?.length ? `<div class="flex flex-wrap gap-1.5 items-center"><span class="text-xs font-bold text-rose-700 dark:text-rose-400 mr-1">Antonyms:</span>${w.antonyms.map(s => `<span class="px-2.5 py-1 rounded-full surface-subtle text-xs">${escapeHtml(s)}</span>`).join('')}</div>` : ''}
+        </div>
+      `;
+      const addBtn = document.getElementById('add-finder-word-btn');
+      if (addBtn) {
+        addBtn.onclick = () => {
+          addWordToVault(w);
+          showFinderResult(w);
+        };
+      }
+    }
+
+    function renderExplorePool(body) {
+      const topics = ['science', 'literature', 'law', 'nature', 'psychology', 'history', 'philosophy', 'technology', 'emotion', 'debate'];
+      body.innerHTML = `
+        <div class="space-y-5">
+          <div class="surface-card rounded-2xl p-5 grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+            <div>
+              <label class="text-xs font-bold text-muted block mb-1">Topic</label>
+              <select id="pool-topic" class="w-full px-3 py-2.5 rounded-xl surface-subtle text-sm font-semibold">
+                ${topics.map(t => `<option value="${t}">${t.charAt(0).toUpperCase() + t.slice(1)}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="text-xs font-bold text-muted block mb-1">Difficulty</label>
+              <select id="pool-diff" class="w-full px-3 py-2.5 rounded-xl surface-subtle text-sm font-semibold">
+                <option value="common">Common</option>
+                <option value="intermediate">Intermediate</option>
+                <option value="advanced" selected>Advanced</option>
+                <option value="scholarly">Scholarly / Rare</option>
+              </select>
+            </div>
+            <button id="pool-fetch-btn" class="px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-bold transition">Fetch Live Batch</button>
+          </div>
+          <div id="pool-results" class="space-y-3"></div>
+        </div>
+      `;
+
+      const renderPoolCards = () => {
+        const res = document.getElementById('pool-results');
+        if (!res) return;
+        if (lastPoolResults.length === 0) {
+          res.innerHTML = `<div class="surface-card rounded-2xl p-6 text-sm text-muted text-center">Click "Fetch Live Batch" to discover fresh words from Datamuse 550K+.</div>`;
+          return;
+        }
+        res.innerHTML = `
+          <div class="flex justify-end"><button onclick="addAllPoolResults()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 transition">+ Add All (${lastPoolResults.length})</button></div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+            ${lastPoolResults.map((w, idx) => `
+              <div class="surface-card rounded-2xl p-4 space-y-2 flex flex-col justify-between">
+                <div>
+                  <div class="flex items-start justify-between gap-2">
+                    <h4 class="font-serif text-xl font-bold">${escapeHtml(w.word)}</h4>
+                    <span class="text-[11px] font-semibold text-muted">${escapeHtml(w.pos)}</span>
+                  </div>
+                  <p class="text-xs text-muted mt-1">${escapeHtml(w.definition)}</p>
+                </div>
+                <button onclick="addPoolItem(${idx})" class="w-full py-2 rounded-xl surface-subtle hover:border-teal-600 text-xs font-bold transition">+ Add to Vault</button>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      };
+
+      renderPoolCards();
+
+      document.getElementById('pool-fetch-btn').onclick = async () => {
+        const topic = document.getElementById('pool-topic').value;
+        const diff = document.getElementById('pool-diff').value;
+        const res = document.getElementById('pool-results');
+        res.innerHTML = `<div class="surface-card rounded-2xl p-6 text-sm text-muted text-center">Fetching live ${escapeHtml(diff)} ${escapeHtml(topic)} words…</div>`;
+        try {
+          lastPoolResults = await fetchLivePoolBatch(topic, diff, 6);
+          if (lastPoolResults.length === 0) {
+            res.innerHTML = `<div class="surface-card rounded-2xl p-6 text-sm text-amber-600 text-center">No new words returned or API unreachable. Try another topic!</div>`;
+            return;
+          }
+          renderPoolCards();
+        } catch (e) {
+          res.innerHTML = `<div class="surface-card rounded-2xl p-6 text-sm text-rose-600 text-center">Offline mode: could not reach Datamuse API.</div>`;
+        }
+      };
+    }
+
+    function addPoolItem(idx) {
+      if (lastPoolResults[idx]) addWordToVault(lastPoolResults[idx]);
+    }
+    function addAllPoolResults() {
+      let c = 0;
+      lastPoolResults.forEach(w => { if (addWordToVault(w, true)) c++; });
+      showToast(`Added ${c} words to your training vault!`, 'success');
+    }
+
+    function renderExploreRoots(body) {
+      const all = getAllWords();
+      body.innerHTML = `
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          ${ROOTS_CATALOG.map(r => {
+            const linked = all.filter(w => w.rootKey === r.key || (w.root && w.root.toLowerCase().includes(r.key)));
+            return `
+              <div class="surface-card rounded-2xl p-5 space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <span class="font-serif text-2xl font-bold text-indigo-700 dark:text-indigo-300">${escapeHtml(r.root)}</span>
+                  <span class="px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 text-[10px] font-bold uppercase">${escapeHtml(r.origin)}</span>
+                </div>
+                <p class="text-sm font-semibold">Meaning: "${escapeHtml(r.meaning)}"</p>
+                <div class="flex flex-wrap gap-1.5 pt-1">
+                  ${(linked.length ? linked.map(w => w.word) : r.examples).slice(0, 4).map(name => `
+                    <button onclick="openWordDetailModal('${escapeHtml(name)}')" class="px-2.5 py-1 rounded-full surface-subtle text-xs font-medium hover:border-indigo-500 transition">${escapeHtml(name)}</button>
+                  `).join('')}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    // ==========================================
+    // 12. PREFERENCES VIEW
+    // ==========================================
+    function renderPrefsView(container) {
+      const p = state.prefs;
+      container.innerHTML = `
+        <div class="max-w-2xl mx-auto space-y-6 fade-in">
+          <div>
+            <h2 class="font-serif text-3xl font-bold">Preferences</h2>
+            <p class="text-sm text-muted mt-1">Customize your training rules, daily goal, appearance, and backups.</p>
+          </div>
+
+          <div class="surface-card rounded-3xl p-6 space-y-5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="text-xs font-bold text-muted block mb-1.5">Daily Practice Goal</label>
+                <select id="pref-goal" class="w-full px-3.5 py-2.5 rounded-xl surface-subtle text-sm font-semibold">
+                  ${[5, 10, 15, 20].map(m => `<option value="${m}" ${p.dailyGoal===m?'selected':''}>${m} minutes / day</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="text-xs font-bold text-muted block mb-1.5">Target Difficulty Tier</label>
+                <select id="pref-tier" class="w-full px-3.5 py-2.5 rounded-xl surface-subtle text-sm font-semibold">
+                  ${[1, 2, 3, 4, 5].map(t => `<option value="${t}" ${p.targetTier===t?'selected':''}>Tier ${t} — ${tierLabel(t)}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+
+            <div class="space-y-2.5 pt-2">
+              ${prefToggleHtml('pref-strong', 'Strong Memory Mode', 'Prioritize extra review of weak & overdue words before introducing new words.', p.strongMemory)}
+              ${prefToggleHtml('pref-timers', 'Hide Progress Timers', 'Hide the active session stopwatch during training for a calmer focus.', p.hideTimers)}
+              ${prefToggleHtml('pref-spelling', 'Require Full Spelling (Cloze)', 'Require typing the entire word instead of the first 3 letters.', p.requireFullSpelling)}
+              ${prefToggleHtml('pref-noikt', 'Disable IKT Button', 'Hide "I Know This" during study cards so every word enters practice.', p.disableIKT)}
+              ${prefToggleHtml('pref-exttime', 'Extended Time / Untimed Mode', 'Displays untimed accommodation indicator during training sessions.', p.extendedTime)}
+              ${prefToggleHtml('pref-autofetch', 'Auto-Fetch Live Words', 'Automatically pull fresh words from the 550K+ pool when unseen words run low.', p.autoFetchLive)}
+            </div>
+          </div>
+
+          <div class="surface-card rounded-3xl p-6 space-y-4">
+            <h3 class="font-bold text-base">Data, Backup & Reset</h3>
+            <div class="flex flex-wrap gap-3">
+              <button onclick="toggleTheme()" class="px-4 py-2.5 rounded-xl surface-subtle text-sm font-semibold">Switch to ${state.theme==='dark'?'Light':'Dark'} Mode</button>
+              <button onclick="exportBackupJson()" class="px-4 py-2.5 rounded-xl bg-teal-700 text-white text-sm font-semibold hover:bg-teal-800 transition">Export Backup (JSON)</button>
+              <button onclick="document.getElementById('json-import-input').click()" class="px-4 py-2.5 rounded-xl surface-subtle text-sm font-semibold">Import Backup</button>
+              <button onclick="promptResetAll()" class="px-4 py-2.5 rounded-xl bg-rose-600/15 text-rose-600 dark:text-rose-400 text-sm font-bold hover:bg-rose-600/25 transition">Reset All Progress</button>
+            </div>
+            <p class="text-[11px] text-muted pt-2">All progress is stored 100% locally in your browser with zero login or tracking. Live dictionary lookups powered by Datamuse API & Free Dictionary API / Wiktionary.</p>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('pref-goal').onchange = (e) => { state.prefs.dailyGoal = parseInt(e.target.value, 10); saveState(); showToast('Daily goal updated.', 'success'); };
+      document.getElementById('pref-tier').onchange = (e) => { state.prefs.targetTier = parseInt(e.target.value, 10); saveState(); updateHeaderBadges(); showToast(`Target set to Tier ${state.prefs.targetTier}.`, 'success'); };
+      const bindToggle = (id, key) => {
+        document.getElementById(id).onchange = (e) => { state.prefs[key] = e.target.checked; saveState(); };
+      };
+      bindToggle('pref-strong', 'strongMemory');
+      bindToggle('pref-timers', 'hideTimers');
+      bindToggle('pref-spelling', 'requireFullSpelling');
+      bindToggle('pref-noikt', 'disableIKT');
+      bindToggle('pref-exttime', 'extendedTime');
+      bindToggle('pref-autofetch', 'autoFetchLive');
+    }
+
+    function prefToggleHtml(id, title, desc, checked) {
+      return `
+        <label class="flex items-center justify-between gap-3 p-3.5 rounded-xl surface-subtle cursor-pointer">
+          <div>
+            <p class="text-sm font-bold">${escapeHtml(title)}</p>
+            <p class="text-xs text-muted">${escapeHtml(desc)}</p>
+          </div>
+          <input id="${id}" type="checkbox" ${checked ? 'checked' : ''} class="w-5 h-5 accent-teal-700 shrink-0" />
+        </label>
+      `;
+    }
+
+    function exportBackupJson() {
+      const dataStr = JSON.stringify(state, null, 2);
+      const blob = new Blob([dataStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `lexibloom-backup-${todayKey()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Backup JSON exported!', 'success');
+    }
+
+    document.getElementById('json-import-input').onchange = (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result));
+          if (parsed && typeof parsed === 'object') {
+            state = {
+              ...structuredClone(DEFAULT_STATE),
+              ...parsed,
+              prefs: { ...DEFAULT_STATE.prefs, ...(parsed.prefs || {}) }
+            };
+            saveState();
+            applyTheme();
+            updateHeaderBadges();
+            renderView();
+            showToast('Backup restored successfully!', 'success');
+          }
+        } catch (err) {
+          showToast('Invalid JSON backup file.', 'error');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    };
+
+    function promptResetAll() {
+      confirmModal({
+        title: 'Reset All Progress?',
+        body: 'This will clear your streak, XP, daily logs, custom words, and SM-2 mastery history from this device.',
+        confirmText: 'Yes, Reset Everything',
+        danger: true,
+        onConfirm: () => {
+          localStorage.removeItem(STORAGE_KEY);
+          state = structuredClone(DEFAULT_STATE);
+          trainState.current = null;
+          applyTheme();
+          updateHeaderBadges();
+          renderView();
+          showToast('All progress has been reset.', 'info');
+        }
+      });
+    }
+
+    // ==========================================
+    // 13. INITIALIZATION
+    // ==========================================
+    document.getElementById('sidebar-theme-btn').onclick = toggleTheme;
+    document.getElementById('mobile-theme-btn').onclick = toggleTheme;
+    document.getElementById('sidebar-calibrate-btn').onclick = openCalibrationModal;
+    document.getElementById('api-status-pill').onclick = checkApiHealth;
+
+    applyTheme();
+    updateHeaderBadges();
+    renderNav();
+    renderView();
+    checkApiHealth();
+  </script>
+</body>
+</html>
